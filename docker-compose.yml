@@ -1,0 +1,70 @@
+# Maison Chine - environnement de developpement : MySQL + backend.
+# Nom de projet Docker Compose EXPLICITE ("maisonchine") : conteneurs, reseau
+# et volumes sont prefixes et ne peuvent pas entrer en collision avec les
+# projets SenYummies (senyummies, resto-*), Luum, AlloAppart... deja presents
+# sur ce poste. Ne jamais lancer avec un autre "-p" : un "down" pourrait
+# arreter les conteneurs d'un autre projet.
+#
+# Ports hote choisis pour ne pas croiser SenYummies (8080 / 3306) :
+#   backend  -> http://localhost:8180/api/v1
+#   MySQL    -> 127.0.0.1:3316 (cette machine uniquement)
+name: maisonchine
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: maisonchine-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?a definir dans .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-maisonchine}
+      MYSQL_USER: ${MYSQL_USER:-maisonchine}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?a definir dans .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    ports:
+      - "127.0.0.1:3316:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: ./backend
+    container_name: maisonchine-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-maisonchine}
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-maisonchine}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      APP_JWT_SECRET: ${JWT_SECRET:?a definir dans .env}
+      APP_AUTH_SEED_ENABLED: ${APP_AUTH_SEED_ENABLED:-false}
+      APP_AUTH_SEED_GERANT_PASSWORD: ${APP_AUTH_SEED_GERANT_PASSWORD:-}
+      APP_AUTH_SEED_MANAGER_PASSWORD: ${APP_AUTH_SEED_MANAGER_PASSWORD:-}
+      APP_AUTH_SEED_VENDEUR_PASSWORD: ${APP_AUTH_SEED_VENDEUR_PASSWORD:-}
+      APP_AUTH_SEED_PREPARATION_PASSWORD: ${APP_AUTH_SEED_PREPARATION_PASSWORD:-}
+      APP_AUTH_SEED_LIVREUR_PASSWORD: ${APP_AUTH_SEED_LIVREUR_PASSWORD:-}
+      APP_PAIEMENT_PRESTATAIRE: ${APP_PAIEMENT_PRESTATAIRE:-simule}
+      APP_LIVRAISON_FRAIS: ${APP_LIVRAISON_FRAIS:-1500}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5183,http://localhost:5184
+    ports:
+      - "8180:8080"
+    volumes:
+      - photos:/app/donnees/photos
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v1/health"]
+      interval: 15s
+      timeout: 3s
+      start_period: 90s
+      retries: 4
+
+volumes:
+  mysql-data:
+  photos:

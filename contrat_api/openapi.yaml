@@ -1,0 +1,1126 @@
+openapi: 3.0.3
+info:
+  title: Maison Chine API
+  version: "0.1.0"
+  description: |
+    API de Maison Chine, marketplace multi-domaines (cosmétique, habillement,
+    électronique, maison, accessoires... et tout domaine que la Gérante créera).
+    Consommée par deux frontends :
+    - **Plateforme Client** (public, mobile-first) : catalogue, panier
+      multi-domaines, checkout invité sans compte, suivi par jeton ;
+    - **Maison Chine Manager** (interne) : back-office par rôle, authentifié par JWT.
+
+    Ce contrat est la source de vérité entre backend et frontends : il est
+    écrit AVANT le code et toute modification de l'API commence ici.
+
+    Conventions (reprises de SenYummies) :
+    - toutes les routes sous `/api/v1` ;
+    - erreurs au format `ApiError` `{code, message, field}` : le frontend se
+      fie au `code` (stable), jamais au message ;
+    - `401 UNAUTHENTICATED` = jeton absent/invalide/expiré (le Manager
+      déconnecte sur ce code exact) ; `403 ACCESS_DENIED` = rôle insuffisant ;
+    - montants en **F CFA entiers** (`3500.5` est refusé) ;
+    - dates en ISO-8601 UTC ;
+    - rôles : `GERANT`, `MANAGER`, `VENDEUR`, `PREPARATION`, `LIVREUR`.
+servers:
+  - url: http://localhost:8180/api/v1
+    description: Développement local (docker compose, projet "maisonchine")
+tags:
+  - name: Santé
+  - name: Authentification
+  - name: Personnel
+    description: Comptes du personnel (Gérante et Manager)
+  - name: Catalogue
+    description: |
+      Catalogue dynamique Domaine > Catégorie > Produit, entièrement géré par
+      la Gérante. **Lecture publique** : un élément n'est visible que si lui
+      ET tous ses parents sont `ACTIF` (un produit en rupture reste visible,
+      marqué `disponible: false`). **La Gérante** voit aussi les éléments
+      `INACTIF`, et `ARCHIVE` avec `inclureArchives=true`. Écriture : Gérante
+      seule. Pas de suppression : on archive (l'historique des commandes reste intact).
+  - name: Photos
+  - name: Commandes
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [Santé]
+      summary: Sonde de santé (sans accès base)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, example: UP } } }
+
+  # ------------------------------------------------------------------ Auth
+  /auth/login:
+    post:
+      tags: [Authentification]
+      summary: Connexion du personnel
+      description: |
+        Renvoie le jeton JWT et le rôle (le Manager redirige vers l'espace du rôle).
+        Si le compte a un mot de passe temporaire, `jeton` est absent et
+        `doitChangerMotDePasse` vaut `true` : appeler `/auth/first-login-password`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnexionRequete' }
+      responses:
+        '200':
+          description: Connexion réussie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnexionReponse' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401':
+          description: Identifiants incorrects (`INVALID_CREDENTIALS`) - même réponse pour un compte inconnu ou désactivé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /auth/first-login-password:
+    post:
+      tags: [Authentification]
+      summary: Remplacer le mot de passe temporaire puis ouvrir la session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PremiereConnexionRequete' }
+      responses:
+        '200':
+          description: Mot de passe remplacé, session ouverte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnexionReponse' }
+        '400':
+          description: "`VALIDATION_ERROR` (8 caractères minimum) ou `MOT_DE_PASSE_IDENTIQUE`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401': { $ref: '#/components/responses/IdentifiantsIncorrects' }
+
+  /auth/me:
+    get:
+      tags: [Authentification]
+      summary: Compte connecté
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Compte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Personnel' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+
+  # ------------------------------------------------------------------ Personnel
+  /personnel:
+    get:
+      tags: [Personnel]
+      summary: Lister les comptes du personnel
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER]
+      responses:
+        '200':
+          description: Comptes
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Personnel' } }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+    post:
+      tags: [Personnel]
+      summary: Créer un compte
+      description: |
+        Le mot de passe temporaire n'est renvoyé qu'ici, une seule fois ; il doit
+        être remplacé à la première connexion. Un Manager ne peut pas créer de compte `GERANT`.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonnelCreation' }
+      responses:
+        '201':
+          description: Compte créé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteAvecMotDePasseTemporaire' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: "`IDENTIFIANT_DEJA_UTILISE`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /personnel/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Personnel]
+      summary: Lire un compte
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER]
+      responses:
+        '200':
+          description: Compte
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Personnel' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [Personnel]
+      summary: Modifier un compte (identité, rôle, actif/inactif)
+      description: |
+        Désactiver (`actif: false`) remplace la suppression : l'historique des
+        commandes garde la trace de l'auteur. Règles : un Manager ne touche pas
+        aux comptes `GERANT` ; on ne peut ni se désactiver ni changer son propre
+        rôle ; il reste toujours au moins une Gérante active.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonnelModification' }
+      responses:
+        '200':
+          description: Compte modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Personnel' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: "`MODIFICATION_SOI_MEME`, `DERNIERE_GERANTE`, `VERSION_CONFLICT`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /personnel/{id}/mot-de-passe-temporaire:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Personnel]
+      summary: Réinitialiser le mot de passe (nouveau mot de passe temporaire)
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER]
+      responses:
+        '200':
+          description: Nouveau mot de passe temporaire (affiché une seule fois)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompteAvecMotDePasseTemporaire' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  # ------------------------------------------------------------------ Catalogue
+  /catalogue:
+    get:
+      tags: [Catalogue]
+      summary: Arborescence visible (menu de navigation, rayons de la caisse du Vendeur)
+      description: |
+        Domaines actifs > catégories actives, avec le nombre de produits actifs.
+        Toujours la vue client, quel que soit l'appelant : c'est ce que les
+        rayons de la caisse affichent (jamais une liste figée).
+      responses:
+        '200':
+          description: Arborescence
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Catalogue' }
+
+  /domaines:
+    get:
+      tags: [Catalogue]
+      summary: Lister les domaines
+      parameters: [{ $ref: '#/components/parameters/InclureArchives' }]
+      responses:
+        '200':
+          description: Domaines, triés par position puis nom
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Domaine' } }
+    post:
+      tags: [Catalogue]
+      summary: Créer un domaine
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DomaineSaisie' }
+      responses:
+        '201':
+          description: Domaine créé (statut ACTIF)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Domaine' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /domaines/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Catalogue]
+      summary: Lire un domaine (404 s'il n'est pas visible, sauf pour la Gérante)
+      responses:
+        '200':
+          description: Domaine
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Domaine' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [Catalogue]
+      summary: Modifier un domaine (nom, description, position)
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DomaineSaisie' }
+      responses:
+        '200':
+          description: Domaine modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Domaine' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /domaines/{id}/statut:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Catalogue]
+      summary: Activer, désactiver ou archiver un domaine
+      description: |
+        Désactiver ou archiver un domaine masque d'un coup toutes ses catégories
+        et tous ses produits (règle de visibilité), sans modifier leurs propres
+        statuts : le réactiver les fait réapparaître exactement comme avant.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatutSaisie' }
+      responses:
+        '200':
+          description: Statut modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Domaine' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /categories:
+    get:
+      tags: [Catalogue]
+      summary: Lister les catégories (toutes, ou d'un domaine)
+      parameters:
+        - { name: domaineId, in: query, schema: { type: integer, format: int64 } }
+        - { $ref: '#/components/parameters/InclureArchives' }
+      responses:
+        '200':
+          description: Catégories, triées par domaine puis position
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Categorie' } }
+    post:
+      tags: [Catalogue]
+      summary: Créer une catégorie dans un domaine
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategorieSaisie' }
+      responses:
+        '201':
+          description: Catégorie créée (statut ACTIF)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categorie' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /categories/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Catalogue]
+      summary: Lire une catégorie
+      responses:
+        '200':
+          description: Catégorie
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categorie' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [Catalogue]
+      summary: Modifier une catégorie (changer domaineId la déplace dans un autre domaine)
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategorieSaisie' }
+      responses:
+        '200':
+          description: Catégorie modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categorie' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /categories/{id}/statut:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Catalogue]
+      summary: Activer, désactiver ou archiver une catégorie
+      description: Restaurer une catégorie dont le domaine est archivé est refusé (`PARENT_ARCHIVE`).
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatutSaisie' }
+      responses:
+        '200':
+          description: Statut modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Categorie' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /produits:
+    get:
+      tags: [Catalogue]
+      summary: Rechercher et filtrer les produits (paginé)
+      parameters:
+        - { name: q, in: query, description: Texte cherché dans le nom et la description, schema: { type: string } }
+        - { name: domaineId, in: query, schema: { type: integer, format: int64 } }
+        - { name: categorieId, in: query, schema: { type: integer, format: int64 } }
+        - { name: prixMin, in: query, schema: { type: integer, format: int64 } }
+        - { name: prixMax, in: query, schema: { type: integer, format: int64 } }
+        - { name: disponible, in: query, description: "true = en stock seulement", schema: { type: boolean } }
+        - { $ref: '#/components/parameters/InclureArchives' }
+        - name: tri
+          in: query
+          description: "Défaut : ordre choisi par la Gérante (position), puis nom"
+          schema: { type: string, enum: [nom, prix_asc, prix_desc, recent] }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: taille, in: query, schema: { type: integer, default: 24, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Page de produits
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageProduits' }
+    post:
+      tags: [Catalogue]
+      summary: Créer un produit dans une catégorie
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProduitSaisie' }
+      responses:
+        '201':
+          description: Produit créé (statut ACTIF)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /produits/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Catalogue]
+      summary: Fiche produit
+      responses:
+        '200':
+          description: Produit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+    put:
+      tags: [Catalogue]
+      summary: Modifier un produit (changer categorieId le déplace)
+      description: N'affecte jamais les commandes passées (nom et prix y sont figés).
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProduitSaisie' }
+      responses:
+        '200':
+          description: Produit modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /produits/{id}/statut:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Catalogue]
+      summary: Activer, désactiver ou archiver un produit
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatutSaisie' }
+      responses:
+        '200':
+          description: Statut modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409': { $ref: '#/components/responses/ConflitCatalogue' }
+
+  /produits/{id}/disponibilite:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Catalogue]
+      summary: Marquer disponible ou en rupture
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [disponible]
+              properties: { disponible: { type: boolean } }
+      responses:
+        '200':
+          description: Disponibilité modifiée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Produit' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  # ------------------------------------------------------------------ Photos
+  /photos:
+    post:
+      tags: [Photos]
+      summary: Déposer une photo produit
+      description: JPEG, PNG ou WebP (vérifié sur le contenu du fichier), 2 Mo maximum. Renvoie l'URL à mettre dans `photoUrl`.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [fichier]
+              properties: { fichier: { type: string, format: binary } }
+      responses:
+        '201':
+          description: Photo enregistrée
+          content:
+            application/json:
+              schema: { type: object, properties: { url: { type: string, example: /api/v1/photos/3f2b...-....jpg } } }
+        '400':
+          description: "`PHOTO_INVALIDE`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '413':
+          description: "`PAYLOAD_TOO_LARGE`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+  /photos/{nom}:
+    get:
+      tags: [Photos]
+      summary: Lire une photo (public, cache 30 jours)
+      parameters:
+        - { name: nom, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  # ------------------------------------------------------------------ Commandes
+  /commandes:
+    post:
+      tags: [Commandes]
+      summary: Créer une commande (checkout invité ou vente comptoir)
+      description: |
+        **Sans jeton** (Plateforme Client) : canal `EN_LIGNE`, `client.nom` et
+        `client.telephone` obligatoires, paiement en ligne uniquement (Wave,
+        Orange Money, Mixx by Yas, carte). Le panier peut mélanger des produits
+        de plusieurs domaines.
+
+        **Avec un jeton VENDEUR, MANAGER ou GERANT** : canal `COMPTOIR`,
+        client facultatif, `ESPECES` accepté (encaissé immédiatement).
+        PREPARATION et LIVREUR : 403.
+
+        Le serveur relit prix, nom, catégorie et domaine de chaque produit
+        (jamais envoyés par le client), fusionne les lignes d'un même produit,
+        refuse tout produit invisible ou en rupture (`409 PRODUIT_INDISPONIBLE`),
+        calcule sous-total, frais de livraison (forfait) et total.
+
+        Paiement : en développement, le prestataire **simulé** confirme
+        immédiatement et la commande est renvoyée en `PAYEE`. Avec un vrai
+        prestataire, elle restera `CREEE` jusqu'à sa notification.
+
+        `jetonSuivi` n'est renvoyé qu'ici (canal EN_LIGNE) : le client le
+        conserve pour `GET /commandes/{id}/suivi`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommandeSaisie' }
+      responses:
+        '201':
+          description: Commande créée
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommandeCreee' }
+        '400':
+          description: "`VALIDATION_ERROR`, `TELEPHONE_INVALIDE`, `MOYEN_PAIEMENT_INDISPONIBLE`, `INVALID_BODY`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '409':
+          description: "`PRODUIT_INDISPONIBLE` (field: lignes)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+    get:
+      tags: [Commandes]
+      summary: Lister les commandes (personnel)
+      description: Plus récentes d'abord. Le Livreur retrouve son historique avec `mesLivraisons=true`.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR]
+      parameters:
+        - { name: statut, in: query, schema: { $ref: '#/components/schemas/StatutCommande' } }
+        - { name: mode, in: query, schema: { $ref: '#/components/schemas/ModeCommande' } }
+        - { name: canal, in: query, schema: { $ref: '#/components/schemas/Canal' } }
+        - { name: mesLivraisons, in: query, schema: { type: boolean, default: false } }
+        - { $ref: '#/components/parameters/Page' }
+        - { name: taille, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Page de commandes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PageCommandes' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+
+  /commandes/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Commandes]
+      summary: Détail d'une commande (personnel)
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR]
+      responses:
+        '200':
+          description: Commande
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Commande' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403': { $ref: '#/components/responses/Interdit' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /commandes/{id}/suivi:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Commandes]
+      summary: Suivi client (sans compte) avec le jeton de suivi
+      description: Même 404 pour une commande inexistante ou un mauvais jeton (on ne révèle pas quels numéros existent).
+      parameters:
+        - { name: X-Jeton-Suivi, in: header, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Suivi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Suivi' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+
+  /commandes/{id}/statut:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Commandes]
+      summary: Faire avancer une commande (transition par rôle)
+      description: |
+        Cycle de vie : `CREEE → PAYEE → EN_PREPARATION → PRETE →
+        (EN_LIVRAISON → LIVREE) | RETIREE`, plus `ANNULEE`.
+        `CREEE → PAYEE` n'est jamais manuel : seul le paiement confirme.
+
+        | De             | Vers           | Rôle(s)            | Mode      |
+        |----------------|----------------|--------------------|-----------|
+        | PAYEE          | EN_PREPARATION | PREPARATION        | -         |
+        | EN_PREPARATION | PRETE          | PREPARATION        | -         |
+        | PRETE          | EN_LIVRAISON   | LIVREUR            | LIVRAISON |
+        | EN_LIVRAISON   | LIVREE         | LIVREUR (le sien)  | LIVRAISON |
+        | PRETE          | RETIREE        | VENDEUR            | RETRAIT   |
+        | CREEE          | ANNULEE        | MANAGER, GERANT    | -         |
+        | PAYEE          | ANNULEE        | MANAGER, GERANT    | -         |
+
+        La commande a un statut **unique** même si elle mélange plusieurs
+        domaines (un commerce, une équipe de préparation, un colis) ; chaque
+        ligne porte son domaine pour préparer par rayon. Le livreur qui passe
+        une commande `EN_LIVRAISON` en devient responsable : lui seul peut la
+        passer `LIVREE`. Annuler une commande payée positionne
+        `remboursementASignaler`. La réponse contient `actionsPossibles` pour
+        l'utilisateur connecté.
+      security: [{ bearerAuth: [] }]
+      x-roles: [GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statut]
+              properties: { statut: { $ref: '#/components/schemas/StatutCommande' } }
+      responses:
+        '200':
+          description: Commande mise à jour
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Commande' }
+        '400': { $ref: '#/components/responses/Invalide' }
+        '401': { $ref: '#/components/responses/NonAuthentifie' }
+        '403':
+          description: "`TRANSITION_INTERDITE`, `LIVRAISON_D_UN_AUTRE` ou `ACCESS_DENIED`"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404': { $ref: '#/components/responses/Introuvable' }
+        '409':
+          description: "`VERSION_CONFLICT` (deux postes ont modifié la commande en même temps)"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    Page: { name: page, in: query, description: Numéro de page (à partir de 0), schema: { type: integer, default: 0, minimum: 0 } }
+    InclureArchives:
+      name: inclureArchives
+      in: query
+      description: Gérante uniquement (ignoré pour les autres) - inclut les éléments ARCHIVE
+      schema: { type: boolean, default: false }
+
+  responses:
+    Invalide:
+      description: "Requête invalide (`VALIDATION_ERROR` avec `field`, `INVALID_BODY`, `REQUEST_ERROR`)"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    NonAuthentifie:
+      description: "`UNAUTHENTICATED` - jeton absent, invalide ou expiré"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    IdentifiantsIncorrects:
+      description: "`INVALID_CREDENTIALS`"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Interdit:
+      description: "`ACCESS_DENIED` - rôle insuffisant"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    Introuvable:
+      description: "`NOT_FOUND`"
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    ConflitCatalogue:
+      description: |
+        `NOM_DEJA_UTILISE` (unicité insensible à la casse et aux accents, archivés compris),
+        `PARENT_ARCHIVE` (domaine/catégorie parent archivé), `VERSION_CONFLICT` (fiche modifiée entre-temps)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: VALIDATION_ERROR }
+        message: { type: string, example: Le nom est obligatoire }
+        field: { type: string, nullable: true, example: nom }
+
+    Role: { type: string, enum: [GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR] }
+
+    # ---- Auth / personnel
+    ConnexionRequete:
+      type: object
+      required: [identifiant, motDePasse]
+      properties:
+        identifiant: { type: string, example: gerante }
+        motDePasse: { type: string, format: password }
+    PremiereConnexionRequete:
+      type: object
+      required: [identifiant, motDePasseTemporaire, nouveauMotDePasse]
+      properties:
+        identifiant: { type: string }
+        motDePasseTemporaire: { type: string, format: password }
+        nouveauMotDePasse: { type: string, format: password, minLength: 8, maxLength: 100 }
+    ConnexionReponse:
+      type: object
+      required: [identifiant, role, doitChangerMotDePasse]
+      properties:
+        jeton: { type: string, nullable: true, description: "JWT à envoyer en `Authorization: Bearer <jeton>` (validité 12 h)" }
+        identifiant: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        doitChangerMotDePasse: { type: boolean }
+    Personnel:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        identifiant: { type: string }
+        prenom: { type: string, nullable: true }
+        nom: { type: string, nullable: true }
+        telephone: { type: string, nullable: true }
+        role: { $ref: '#/components/schemas/Role' }
+        actif: { type: boolean }
+        doitChangerMotDePasse: { type: boolean }
+        version: { type: integer, format: int64 }
+        creeLe: { type: string, format: date-time }
+    PersonnelCreation:
+      type: object
+      required: [identifiant, role]
+      properties:
+        identifiant: { type: string, pattern: '^[a-zA-Z0-9._-]{3,50}$' }
+        prenom: { type: string, maxLength: 60 }
+        nom: { type: string, maxLength: 60 }
+        telephone: { type: string, maxLength: 20 }
+        role: { $ref: '#/components/schemas/Role' }
+    PersonnelModification:
+      type: object
+      required: [role, actif]
+      properties:
+        prenom: { type: string, maxLength: 60 }
+        nom: { type: string, maxLength: 60 }
+        telephone: { type: string, maxLength: 20 }
+        role: { $ref: '#/components/schemas/Role' }
+        actif: { type: boolean }
+    CompteAvecMotDePasseTemporaire:
+      type: object
+      properties:
+        personnel: { $ref: '#/components/schemas/Personnel' }
+        motDePasseTemporaire: { type: string, description: Affiché une seule fois }
+
+    # ---- Catalogue
+    StatutCatalogue:
+      type: string
+      enum: [ACTIF, INACTIF, ARCHIVE]
+      description: "ACTIF = visible (si les parents le sont) ; INACTIF = masqué temporairement ; ARCHIVE = retiré, conservé, restaurable"
+    StatutSaisie:
+      type: object
+      required: [statut]
+      properties: { statut: { $ref: '#/components/schemas/StatutCatalogue' } }
+    Domaine:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nom: { type: string, example: Cosmétique }
+        description: { type: string, nullable: true }
+        statut: { $ref: '#/components/schemas/StatutCatalogue' }
+        position: { type: integer }
+        version: { type: integer, format: int64 }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    DomaineSaisie:
+      type: object
+      required: [nom]
+      properties:
+        nom: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        position: { type: integer, minimum: 0, maximum: 100000, description: "Ordre d'affichage (inchangé si absent)" }
+        version: { type: integer, format: int64, description: "Version lue (verrou optimiste, facultatif) : 409 VERSION_CONFLICT si la fiche a changé" }
+    Categorie:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        domaineId: { type: integer, format: int64 }
+        domaineNom: { type: string }
+        nom: { type: string, example: Soins visage }
+        description: { type: string, nullable: true }
+        statut: { $ref: '#/components/schemas/StatutCatalogue' }
+        position: { type: integer }
+        version: { type: integer, format: int64 }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    CategorieSaisie:
+      type: object
+      required: [domaineId, nom]
+      properties:
+        domaineId: { type: integer, format: int64 }
+        nom: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        position: { type: integer, minimum: 0, maximum: 100000 }
+        version: { type: integer, format: int64 }
+    Produit:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        categorieId: { type: integer, format: int64 }
+        categorieNom: { type: string }
+        domaineId: { type: integer, format: int64 }
+        domaineNom: { type: string }
+        nom: { type: string, example: Savon au karité 200 g }
+        description: { type: string, nullable: true }
+        prix: { type: integer, format: int64, description: F CFA, example: 2500 }
+        photoUrl: { type: string, nullable: true }
+        disponible: { type: boolean, description: false = rupture (reste visible) }
+        statut: { $ref: '#/components/schemas/StatutCatalogue' }
+        position: { type: integer }
+        version: { type: integer, format: int64 }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    ProduitSaisie:
+      type: object
+      required: [categorieId, nom, prix]
+      properties:
+        categorieId: { type: integer, format: int64 }
+        nom: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 2000 }
+        prix: { type: integer, format: int64, minimum: 1, maximum: 100000000, description: F CFA entier }
+        photoUrl: { type: string, maxLength: 500, description: "URL renvoyée par POST /photos, ou URL http(s)" }
+        disponible: { type: boolean, default: true }
+        position: { type: integer, minimum: 0, maximum: 100000 }
+        version: { type: integer, format: int64 }
+    Catalogue:
+      type: object
+      properties:
+        domaines:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer, format: int64 }
+              nom: { type: string }
+              description: { type: string, nullable: true }
+              categories:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id: { type: integer, format: int64 }
+                    nom: { type: string }
+                    description: { type: string, nullable: true }
+                    nombreProduits: { type: integer, format: int64 }
+    PageProduits:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            contenu: { type: array, items: { $ref: '#/components/schemas/Produit' } }
+    PageInfo:
+      type: object
+      properties:
+        page: { type: integer }
+        taille: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+
+    # ---- Commandes
+    Canal: { type: string, enum: [EN_LIGNE, COMPTOIR] }
+    ModeCommande: { type: string, enum: [LIVRAISON, RETRAIT] }
+    StatutCommande: { type: string, enum: [CREEE, PAYEE, EN_PREPARATION, PRETE, EN_LIVRAISON, LIVREE, RETIREE, ANNULEE] }
+    MoyenPaiement: { type: string, enum: [WAVE, ORANGE_MONEY, MIXX_BY_YAS, CARTE, ESPECES] }
+    StatutPaiement: { type: string, enum: [EN_ATTENTE, PAYE, ECHOUE] }
+    CommandeSaisie:
+      type: object
+      required: [mode, moyenPaiement, lignes]
+      properties:
+        mode: { $ref: '#/components/schemas/ModeCommande' }
+        moyenPaiement: { $ref: '#/components/schemas/MoyenPaiement' }
+        client:
+          type: object
+          description: Obligatoire (nom + téléphone) pour une commande en ligne
+          properties:
+            nom: { type: string, maxLength: 120, example: Awa Diop }
+            telephone: { type: string, example: 77 123 45 67, description: "Normalisé en +221XXXXXXXXX" }
+        adresseLivraison: { type: string, maxLength: 200, description: Obligatoire si mode = LIVRAISON }
+        note: { type: string, maxLength: 300 }
+        lignes:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            required: [produitId, quantite]
+            properties:
+              produitId: { type: integer, format: int64 }
+              quantite: { type: integer, minimum: 1, maximum: 50 }
+      example:
+        mode: LIVRAISON
+        moyenPaiement: WAVE
+        client: { nom: Awa Diop, telephone: "77 123 45 67" }
+        adresseLivraison: Pikine, Cité Lobatt Fall, près de la mosquée
+        lignes: [ { produitId: 1, quantite: 2 }, { produitId: 9, quantite: 1 }, { produitId: 6, quantite: 1 } ]
+    Ligne:
+      type: object
+      properties:
+        produitId: { type: integer, format: int64 }
+        nom: { type: string }
+        categorieId: { type: integer, format: int64 }
+        categorieNom: { type: string }
+        domaineId: { type: integer, format: int64 }
+        domaineNom: { type: string }
+        prixUnitaire: { type: integer, format: int64 }
+        quantite: { type: integer }
+        montant: { type: integer, format: int64 }
+    DomaineCommande:
+      type: object
+      description: Récapitulatif par domaine d'un panier multi-domaines
+      properties:
+        domaineId: { type: integer, format: int64 }
+        domaineNom: { type: string }
+        nombreArticles: { type: integer }
+        sousTotal: { type: integer, format: int64 }
+    Suivi:
+      type: object
+      description: Vue client - sans téléphone ni identité du personnel
+      properties:
+        id: { type: integer, format: int64, description: Numéro de commande }
+        canal: { $ref: '#/components/schemas/Canal' }
+        mode: { $ref: '#/components/schemas/ModeCommande' }
+        statut: { $ref: '#/components/schemas/StatutCommande' }
+        moyenPaiement: { $ref: '#/components/schemas/MoyenPaiement' }
+        statutPaiement: { $ref: '#/components/schemas/StatutPaiement' }
+        lignes: { type: array, items: { $ref: '#/components/schemas/Ligne' } }
+        domaines: { type: array, items: { $ref: '#/components/schemas/DomaineCommande' } }
+        sousTotal: { type: integer, format: int64 }
+        fraisLivraison: { type: integer, format: int64 }
+        total: { type: integer, format: int64 }
+        etapes:
+          type: array
+          items:
+            type: object
+            properties:
+              statut: { $ref: '#/components/schemas/StatutCommande' }
+              horodatage: { type: string, format: date-time }
+        creeLe: { type: string, format: date-time }
+    CommandeCreee:
+      type: object
+      properties:
+        commande: { $ref: '#/components/schemas/Suivi' }
+        jetonSuivi: { type: string, nullable: true, description: "Canal EN_LIGNE uniquement ; renvoyé une seule fois" }
+    Commande:
+      type: object
+      description: Vue complète (personnel)
+      properties:
+        id: { type: integer, format: int64 }
+        canal: { $ref: '#/components/schemas/Canal' }
+        mode: { $ref: '#/components/schemas/ModeCommande' }
+        statut: { $ref: '#/components/schemas/StatutCommande' }
+        moyenPaiement: { $ref: '#/components/schemas/MoyenPaiement' }
+        statutPaiement: { $ref: '#/components/schemas/StatutPaiement' }
+        clientNom: { type: string, nullable: true }
+        clientTelephone: { type: string, nullable: true }
+        adresseLivraison: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        lignes: { type: array, items: { $ref: '#/components/schemas/Ligne' } }
+        domaines: { type: array, items: { $ref: '#/components/schemas/DomaineCommande' } }
+        sousTotal: { type: integer, format: int64 }
+        fraisLivraison: { type: integer, format: int64 }
+        total: { type: integer, format: int64 }
+        livreur: { type: string, nullable: true }
+        remboursementASignaler: { type: boolean }
+        creePar: { type: string, nullable: true, description: Identifiant du vendeur (comptoir) }
+        historique:
+          type: array
+          items:
+            type: object
+            properties:
+              statut: { $ref: '#/components/schemas/StatutCommande' }
+              horodatage: { type: string, format: date-time }
+              acteur: { type: string, description: 'Identifiant, "client" ou "systeme"' }
+              role: { allOf: [ { $ref: '#/components/schemas/Role' } ], nullable: true }
+        actionsPossibles:
+          type: array
+          description: Statuts que l'utilisateur connecté peut appliquer maintenant
+          items: { $ref: '#/components/schemas/StatutCommande' }
+        version: { type: integer, format: int64 }
+        creeLe: { type: string, format: date-time }
+        modifieLe: { type: string, format: date-time }
+    PageCommandes:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          properties:
+            contenu: { type: array, items: { $ref: '#/components/schemas/Commande' } }
