@@ -112,7 +112,7 @@ test('panier multi-domaines : recap par domaine, quantites, retrait, persistance
   await page.getByRole('button', { name: 'Retirer Chemise lin homme - taille L du panier' }).click()
   await expect(page.getByTestId('total-panier')).toHaveText('65 000 F CFA')
   await expect(recap).toHaveCount(2)
-  await expect(page.getByRole('button', { name: /Commander/ })).toBeDisabled()
+  await expect(page.getByRole('link', { name: 'Commander' })).toBeVisible()
 
   await page.reload()
   await expect(page.getByTestId('ligne-panier')).toHaveCount(2)
