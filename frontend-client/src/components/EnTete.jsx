@@ -35,6 +35,7 @@ export default function EnTete() {
         <Link to="/catalogue">Tout le catalogue</Link>
         <Link to="/catalogue?disponible=true">En stock</Link>
         <Link to="/catalogue?tri=recent">Nouveautés</Link>
+        <Link to="/suivi">Suivre une commande</Link>
       </nav>
     </header>
   )

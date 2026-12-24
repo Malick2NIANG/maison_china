@@ -1,26 +1,9 @@
-import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { catalogueApi } from '../api/client.js'
 import Photo from '../components/Photo.jsx'
 import Quantite from '../components/Quantite.jsx'
 import { usePanier } from '../panier/PanierContext.jsx'
+import { useActualisation } from '../panier/useActualisation.js'
 import { formatFcfa, pluriel } from '../utils/format.js'
-
-/** Recharge chaque produit du panier : prix a jour, rupture, produit retire (404). */
-function useActualisation() {
-  const { lignes, envoyer } = usePanier()
-  const aActualiser = useRef(lignes.map((l) => l.produitId)) // lignes presentes a l'ouverture
-  useEffect(() => {
-    const ids = aActualiser.current
-    if (ids.length === 0) return
-    let vivant = true
-    Promise.all(ids.map((id) => catalogueApi.produit(id)
-      .then((p) => [id, p])
-      .catch((e) => (e.status === 404 ? [id, null] : undefined)))) // reseau : on garde la ligne telle quelle
-      .then((res) => { if (vivant) envoyer({ type: 'actualiser', infos: Object.fromEntries(res.filter(Boolean)) }) })
-    return () => { vivant = false }
-  }, [envoyer])
-}
 
 export default function Panier() {
   useActualisation()
@@ -83,8 +66,15 @@ export default function Panier() {
             ))}
           </ul>
           <p className="recap-total"><span>Total</span><strong data-testid="total-panier">{formatFcfa(recap.total)}</strong></p>
-          <p className="aide">Hors frais de livraison (1 500 F CFA si livraison à domicile, gratuit en retrait boutique). Les prix sont confirmés au moment de la commande.</p>
-          <button className="bouton principal large" disabled title="Bientôt disponible">Commander — bientôt disponible</button>
+          <p className="aide">Hors frais de livraison (1 500 F CFA si livraison à domicile, gratuit en retrait boutique), ajoutés à l'étape suivante.</p>
+          {indisponibles.length > 0 ? (
+            <>
+              <button className="bouton principal large" disabled>Commander</button>
+              <p className="aide" role="note">Retirez les articles indisponibles pour commander.</p>
+            </>
+          ) : (
+            <Link to="/commande" className="bouton principal large">Commander</Link>
+          )}
           <Link to="/catalogue" className="bouton large">Continuer mes achats</Link>
         </aside>
       </div>

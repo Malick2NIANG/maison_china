@@ -51,6 +51,14 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Un seul workflow (`.github/workflows/ci.yml`) avec un job par dossier, lancé seulement si le dossier change. Filtrage dans le workflow plutôt que par `on.paths`, pour qu'une PR qui ne touche aucun dossier ne reste pas bloquée en attente d'un statut jamais publié. Le job final « CI » résume les autres.
 - Backend : `mvn verify`. Fronts : ESLint, tests unitaires, `npm audit --audit-level=high`, build. Les tests e2e Playwright (qui exigent le backend Docker) restent locaux.
 
+## 24/12/2026 — App Client v0.2 (commande et suivi)
+- Commande sur une seule page (mode, coordonnées, paiement, récapitulatif), pas un tunnel en plusieurs écrans : trois blocs courts, total toujours visible.
+- Frais de livraison affichés avec la constante 1 500 F CFA (même valeur que `APP_LIVRAISON_FRAIS`) ; le total qui fait foi est celui renvoyé par le serveur, affiché sur la confirmation.
+- Moyens de paiement codés dans le front à partir de l'enum du contrat (sans `ESPECES`) : l'API n'a pas d'endpoint qui les liste.
+- Panier vidé seulement en cas de succès. Un article indisponible bloque la commande jusqu'à son retrait (pas d'exclusion silencieuse).
+- Jeton de suivi mémorisé sur l'appareil ; lien de suivi avec le jeton dans le fragment `#`. La page de suivi lit le statut à la demande (bouton « Actualiser »).
+- Mention « Paiement de démonstration » visible tant que le prestataire est simulé.
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.

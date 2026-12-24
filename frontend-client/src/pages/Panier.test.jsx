@@ -54,8 +54,9 @@ describe('page Panier', () => {
     expect(JSON.parse(localStorage.getItem('maisonchine_panier')).lignes).toHaveLength(2)
   })
 
-  it('le bouton Commander reste desactive (checkout hors perimetre)', async () => {
+  it('Commander est bloque tant qu\'un article est indisponible', async () => {
     afficher()
-    expect(await screen.findByRole('button', { name: /Commander/ })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Commander' })).toBeDisabled()
+    expect(screen.getByText('Retirez les articles indisponibles pour commander.')).toBeInTheDocument()
   })
 })
