@@ -23,7 +23,7 @@ class PhotosDemoTest {
         try (var flux = Files.list(dossier)) {
             fichiers = flux.toList();
         }
-        assertEquals(5, fichiers.size(), "les 5 photos du catalogue de lancement");
+        assertEquals(16, fichiers.size(), "les 16 photos du catalogue de lancement (une par categorie)");
         assertTrue(fichiers.stream().allMatch(f -> PhotoController.nomValide(f.getFileName().toString())));
         assertEquals("deja la", Files.readString(dossier.resolve(existante)), "fichier existant conserve");
     }

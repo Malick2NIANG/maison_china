@@ -72,8 +72,15 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Pied de page du Client : adresse « Maison China, rue Mame Ndiaye Savon, Pikine, Dakar ». **Le téléphone `+221 70 000 00 00` est un numéro fictif provisoire, à confirmer avec la cliente.** Il n'est pas cliquable tant qu'il n'est pas confirmé ; la valeur est dans `frontend-client/src/utils/contact.js`.
 - Réseaux sociaux : icônes TikTok, Instagram, WhatsApp et Facebook (chemins SVG de Simple Icons, licence CC0) affichées **sans lien** tant que les comptes ne sont pas connus. Aucune URL inventée. Pour rendre une icône cliquable, il suffit de renseigner son URL dans `CONTACT.reseaux` (`frontend-client/src/utils/contact.js`).
 - Nom affiché : « Maison China ». Les identifiants techniques restent en `maisonchine` (base, projet Docker, paquet Java, clés localStorage, tunnels). Le slogan « Fini les voyages en Chine » parle du pays et ne change pas.
-- Catalogue de lancement chargé en profil dev (`R__demo_catalogue.sql`) : Cosmétique seulement, soit 5 catégories et 17 produits, chacun avec une photo. Les 5 autres domaines attendent la liste de produits de la cliente.
-- Les anciennes données de démonstration sont archivées et non supprimées, car d'anciennes commandes les référencent. Le script réserve les catégories 101+ et les produits 101+ pour ne pas entrer en collision avec des données de test.
+- Catalogue de lancement chargé en profil dev (`R__demo_catalogue.sql`) : 6 domaines, 16 catégories, 40 produits, tous avec une photo. Une photo Unsplash par catégorie, ce ne sont pas les vrais produits (voir `CREDITS.md`).
+- Catégories des 5 nouveaux domaines (proposées par l'équipe, à valider) :
+  - Habillement : Hauts & ensembles ; Robes, jupes & boubous.
+  - Chaussures : Baskets & chaussures de ville ; Sandales & claquettes.
+  - Électronique & accessoires : Audio ; Charge & batteries ; Montres connectées.
+  - Maison & déco : Arts de la table ; Déco & rangement.
+  - Bijoux & accessoires de mode : Bijoux & lunettes ; Sacs & ceintures.
+- Les anciens domaines de démo 2 à 5 sont repris pour Habillement, Électronique & accessoires, Maison & déco et Bijoux & accessoires de mode : même id, nouveau nom. Leurs anciennes catégories restent archivées. Chaussures, les nouvelles catégories et les nouveaux produits utilisent des ids à partir de 1001, au-dessus des ids créés par les tests.
+- Les anciennes données de démonstration sont archivées et non supprimées, car d'anciennes commandes les référencent. Le script réserve des plages d'ids (101+, 1001+) pour ne pas entrer en collision avec des données de test.
 - Les tests e2e du Client créent un domaine de test temporaire (« Maison test e2e ») pour couvrir le panier multi-domaines, puis l'archivent.
 - Le chargement du catalogue en production n'est pas encore décidé : saisie par la Gérante dans le Manager, ou script d'import.
 
