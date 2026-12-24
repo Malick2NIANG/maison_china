@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import logo from '../assets/logo.webp'
 import { usePanier } from '../panier/PanierContext.jsx'
 
 export default function EnTete() {
@@ -17,9 +18,9 @@ export default function EnTete() {
   return (
     <header className="entete">
       <div className="entete-ligne">
-        <Link to="/" className="marque" aria-label="Maison Chine, accueil">
-          <span className="marque-logo" aria-hidden="true">MC</span>
-          <span className="marque-nom">Maison <strong>Chine</strong></span>
+        <Link to="/" className="marque" aria-label="Maison China, accueil">
+          <img className="marque-logo" src={logo} alt="" width="40" height="40" />
+          <span className="marque-nom">Maison <strong>China</strong></span>
         </Link>
         <form className="recherche" role="search" onSubmit={rechercher}>
           <input type="search" placeholder="Rechercher un produit…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher un produit" />

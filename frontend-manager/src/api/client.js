@@ -1,4 +1,4 @@
-// Client API vers le backend Maison Chine (contrat : contrat_api/openapi.yaml).
+// Client API vers le backend Maison China (contrat : contrat_api/openapi.yaml).
 // Base /api/v1, relayee par Vite vers le backend Docker en dev (vite.config.js).
 // Le jeton JWT du personnel, une fois stocke apres /auth/login, est joint a
 // chaque appel. Toute erreur est remontee au format standard { code, message, field }.

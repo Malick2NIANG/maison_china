@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { catalogueApi } from '../api/client.js'
+import facade from '../assets/facade-maison-chine.jpg'
 import CarteProduit from '../components/CarteProduit.jsx'
 import { pluriel, teinte } from '../utils/format.js'
 import { useDonnees } from '../utils/useDonnees.js'
@@ -12,10 +13,13 @@ export default function Accueil() {
   return (
     <>
       <section className="banniere">
-        <p className="banniere-sur">Maison Chine · Pikine</p>
-        <h1><span>Fini les voyages en Chine, </span><span>tout est déjà là.</span></h1>
-        <p>Cosmétique, habillement, électronique, maison, accessoires… tout réuni en un seul endroit, livré chez vous ou à retirer en boutique.</p>
-        <Link to="/catalogue" className="bouton principal grand">Voir tout le catalogue</Link>
+        <img className="banniere-photo" src={facade} alt="Façade de l'immeuble Maison China à Pikine" width="726" height="1280" />
+        <div className="banniere-texte">
+          <p className="banniere-sur">Maison China · Pikine</p>
+          <h1><span>Fini les voyages en Chine, </span><span>tout est déjà là.</span></h1>
+          <p>Cosmétique, habillement, électronique, maison, accessoires… tout réuni en un seul endroit, livré chez vous ou à retirer en boutique.</p>
+          <Link to="/catalogue" className="bouton principal grand">Voir tout le catalogue</Link>
+        </div>
       </section>
 
       <section aria-labelledby="titre-domaines">

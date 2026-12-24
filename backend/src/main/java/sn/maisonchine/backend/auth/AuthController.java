@@ -18,7 +18,7 @@ import sn.maisonchine.backend.commun.UtilisateurCourant;
 
 @RestController
 @RequestMapping("/auth")
-@Tag(name = "Authentification", description = "Connexion du personnel (Maison Chine Manager). La Plateforme Client n'est jamais authentifiée.")
+@Tag(name = "Authentification", description = "Connexion du personnel (Maison China Manager). La Plateforme Client n'est jamais authentifiée.")
 public class AuthController {
 
     private final AuthService authService;

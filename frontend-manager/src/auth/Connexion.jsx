@@ -56,7 +56,7 @@ export default function Connexion() {
         {!temporaire ? (
           <form onSubmit={seConnecter} noValidate>
             <h1>Connexion</h1>
-            <p className="aide">Espace réservé au personnel de Maison Chine.</p>
+            <p className="aide">Espace réservé au personnel de Maison China.</p>
             {expiree && <p className="info" role="status">Votre session a expiré. Reconnectez-vous.</p>}
             <label className="champ">
               <span>Identifiant</span>

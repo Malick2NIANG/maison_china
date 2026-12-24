@@ -1,4 +1,4 @@
-# Modèle de données — Maison Chine
+# Modèle de données — Maison China
 
 > Statut : V1 (MVP), décembre 2026. Schéma réel : `backend/src/main/resources/db/migration/V1..V3`.
 

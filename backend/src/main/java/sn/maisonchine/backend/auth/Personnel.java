@@ -18,7 +18,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import sn.maisonchine.backend.security.Role;
 
-/** Compte du personnel de Maison Chine (back-office). */
+/** Compte du personnel de Maison China (back-office). */
 @Entity
 @Table(name = "personnel")
 public class Personnel {

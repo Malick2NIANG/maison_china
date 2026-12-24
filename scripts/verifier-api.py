@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Verification de bout en bout de l'API Maison Chine sur l'environnement Docker
+Verification de bout en bout de l'API Maison China sur l'environnement Docker
 local (docker compose up -d). Rejouable : les donnees creees portent un
 suffixe unique. Lit les mots de passe des comptes de dev dans ../.env.
 

@@ -107,7 +107,7 @@ export default function Commande() {
             <div className="choix-cartes" role="radiogroup" aria-label="Mode de réception">
               {[
                 { valeur: 'LIVRAISON', titre: 'Livraison à domicile', detail: `${formatFcfa(fraisPour('LIVRAISON'))}` },
-                { valeur: 'RETRAIT', titre: 'Retrait en boutique', detail: 'Gratuit · Maison Chine, Pikine' },
+                { valeur: 'RETRAIT', titre: 'Retrait en boutique', detail: 'Gratuit · Maison China, Pikine' },
               ].map((m) => (
                 <label key={m.valeur} className={`choix-carte${f.mode === m.valeur ? ' choisi' : ''}`}>
                   <input type="radio" name="mode" value={m.valeur} checked={f.mode === m.valeur} onChange={changer('mode')} />

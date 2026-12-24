@@ -1,6 +1,6 @@
-# Maison Chine Manager
+# Maison China Manager
 
-Back-office React 18 + Vite 6 du personnel de Maison Chine. Connexion JWT, redirection et menu par rôle (GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR).
+Back-office React 18 + Vite 6 du personnel de Maison China. Connexion JWT, redirection et menu par rôle (GERANT, MANAGER, VENDEUR, PREPARATION, LIVREUR).
 
 **État (v0.2)** : connexion (y compris le remplacement obligatoire du mot de passe temporaire), coquille de navigation des 5 rôles, gestion complète du catalogue par la Gérante, et traitement des commandes par la **Préparation** (`/preparation`) et le **Livreur** (`/livraisons`). Les autres écrans sont des pages « bientôt ».
 
