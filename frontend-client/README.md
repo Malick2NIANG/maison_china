@@ -71,3 +71,5 @@ devtunnel host maisonchine-client
 ```
 
 À la première visite, devtunnel affiche une page d'avertissement : cliquer sur « Continue ». Les appels à l'API depuis l'app ne la déclenchent pas.
+
+<!-- PR de test de la CI : a fermer sans fusion -->
