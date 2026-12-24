@@ -53,7 +53,7 @@ services:
       APP_AUTH_SEED_LIVREUR_PASSWORD: ${APP_AUTH_SEED_LIVREUR_PASSWORD:-}
       APP_PAIEMENT_PRESTATAIRE: ${APP_PAIEMENT_PRESTATAIRE:-simule}
       APP_LIVRAISON_FRAIS: ${APP_LIVRAISON_FRAIS:-1500}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5183,http://localhost:5184
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5183,http://localhost:5184}
     ports:
       - "8180:8080"
     volumes:

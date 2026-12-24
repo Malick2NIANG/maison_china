@@ -54,3 +54,20 @@ e2e/                 catalogue.spec.js (parcours), affichage.spec.js (débordeme
 
 - Aucune liste de domaines ou de catégories dans le code : tout vient de `GET /catalogue`.
 - `POST /commandes` renvoie un `jetonSuivi` : le conserver (localStorage) et l'envoyer dans l'en-tête `X-Jeton-Suivi` pour le suivi invité.
+
+## Ouvrir l'app sur un téléphone (devtunnel)
+
+Deux tunnels Microsoft persistants, accès anonyme : `maisonchine-api` (port 8180) et `maisonchine-client` (port 5183).
+
+```bash
+# 1. CORS : ajouter l'URL du tunnel client à APP_CORS_ALLOWED_ORIGINS dans ../.env, puis
+docker compose up -d backend                     # (à la racine)
+# 2. Build pointé vers le tunnel API, servi sur 5183
+VITE_API_BASE_URL=https://<id-api>-8180.uks1.devtunnels.ms/api/v1 npm run build
+npx vite preview --host 0.0.0.0
+# 3. Héberger les tunnels (un terminal chacun)
+devtunnel host maisonchine-api
+devtunnel host maisonchine-client
+```
+
+À la première visite, devtunnel affiche une page d'avertissement : cliquer sur « Continue ». Les appels à l'API depuis l'app ne la déclenchent pas.
