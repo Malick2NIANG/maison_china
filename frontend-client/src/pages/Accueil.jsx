@@ -13,9 +13,9 @@ export default function Accueil() {
   return (
     <>
       <section className="banniere">
-        <img className="banniere-photo" src={facade} alt="Façade de l'immeuble Maison Chine à Pikine" width="726" height="1280" />
+        <img className="banniere-photo" src={facade} alt="Façade de l'immeuble Maison China à Pikine" width="726" height="1280" />
         <div className="banniere-texte">
-          <p className="banniere-sur">Maison Chine · Pikine</p>
+          <p className="banniere-sur">Maison China · Pikine</p>
           <h1><span>Fini les voyages en Chine, </span><span>tout est déjà là.</span></h1>
           <p>Cosmétique, habillement, électronique, maison, accessoires… tout réuni en un seul endroit, livré chez vous ou à retirer en boutique.</p>
           <Link to="/catalogue" className="bouton principal grand">Voir tout le catalogue</Link>

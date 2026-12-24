@@ -16,7 +16,7 @@ public class OpenApiConfig {
     @Bean
     public OpenAPI openApi() {
         return new OpenAPI()
-                .info(new Info().title("Maison Chine API (implémentée)").version("0.1.0")
+                .info(new Info().title("Maison China API (implémentée)").version("0.1.0")
                         .description("Spécification générée depuis le code. Le contrat de référence est contrat_api/openapi.yaml."))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer").bearerFormat("JWT")))

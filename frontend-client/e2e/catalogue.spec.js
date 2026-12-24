@@ -8,7 +8,7 @@ test.afterAll(async ({ request }) => { await nettoyer(request, d) })
 test('accueil : facade, une tuile par domaine actif, menant au catalogue filtre', async ({ page, request }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Fini les voyages en Chine/ })).toBeVisible()
-  await expect(page.getByRole('img', { name: /Façade de l'immeuble Maison Chine/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Façade de l'immeuble Maison China/ })).toBeVisible()
   const domaines = (await (await request.get('http://localhost:8180/api/v1/catalogue')).json()).domaines
   const tuiles = page.locator('.tuile-domaine:not(.squelette)')
   await expect(tuiles).toHaveCount(domaines.length)
@@ -154,14 +154,27 @@ test('panier : un article passe en rupture est signale et sorti du total', async
   await expect(page.getByTestId('total-panier')).toHaveText('2 500 F CFA') // prix du savon remis a jour
 })
 
-test('pied de page : adresse, telephone, copyright, sans reseaux sociaux cliquables', async ({ page }) => {
+async function capturerPied(page) {
+  for (const [nom, largeur] of [['mobile', 360], ['bureau', 1366]]) {
+    await page.setViewportSize({ width: largeur, height: 800 })
+    await page.getByRole('contentinfo').screenshot({ path: `e2e/captures/${nom}-pied-de-page.png` })
+  }
+}
+
+test('pied de page : adresse, telephone, copyright, 4 icones de reseaux sans lien', async ({ page }) => {
   for (const url of ['/', '/catalogue', '/panier']) {
     await page.goto(url)
     const pied = page.getByRole('contentinfo')
-    await expect(pied).toContainText('Maison Chine, Pikine, Dakar')
+    await expect(pied).toContainText('Maison China, rue Mame Ndiaye Savon, Pikine, Dakar')
     await expect(pied.getByTestId('telephone-boutique')).toHaveText('+221 70 000 00 00')
-    await expect(pied).toContainText(`© ${new Date().getFullYear()} Maison Chine`)
-    await expect(pied).toContainText('Réseaux sociaux à venir')
+    await expect(pied).toContainText(`© ${new Date().getFullYear()} Maison China`)
+    const reseaux = pied.getByRole('list', { name: 'Réseaux sociaux' })
+    for (const nom of ['TikTok', 'Instagram', 'WhatsApp', 'Facebook']) {
+      await expect(reseaux.getByRole('img', { name: `${nom} (bientôt disponible)` })).toBeVisible()
+    }
+    // Liens pas encore connus : aucune URL inventee, rien de cliquable.
+    await expect(reseaux.locator('a')).toHaveCount(0)
     await expect(pied.locator('a[href^="http"], a[href^="tel:"]')).toHaveCount(0)
   }
+  await capturerPied(page)
 })

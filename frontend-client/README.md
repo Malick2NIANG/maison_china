@@ -1,4 +1,4 @@
-# Maison Chine — App Client
+# Maison China — App Client
 
 Vitrine publique React 18 + Vite 6, mobile d'abord, sans connexion : on parcourt le catalogue et on remplit un panier.
 

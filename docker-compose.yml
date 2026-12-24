@@ -1,4 +1,4 @@
-# Maison Chine - environnement de developpement : MySQL + backend.
+# Maison China - environnement de developpement : MySQL + backend.
 # Nom de projet Docker Compose EXPLICITE ("maisonchine") : conteneurs, reseau
 # et volumes sont prefixes et ne peuvent pas entrer en collision avec les
 # projets SenYummies (senyummies, resto-*), Luum, AlloAppart... deja presents

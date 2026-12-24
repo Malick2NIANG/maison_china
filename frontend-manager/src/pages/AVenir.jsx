@@ -7,7 +7,7 @@ export default function AVenir() {
   return (
     <section className="a-venir">
       <h1>{page?.libelle ?? 'Page'}</h1>
-      <p>Cet écran arrive dans une prochaine version de Maison Chine Manager.</p>
+      <p>Cet écran arrive dans une prochaine version de Maison China Manager.</p>
     </section>
   )
 }

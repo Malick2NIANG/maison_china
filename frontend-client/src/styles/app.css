@@ -1,4 +1,4 @@
-/* Maison Chine — App Client. Mobile d'abord ; fond blanc, rose bonbon pour l'action, texte noir.
+/* Maison China — App Client. Mobile d'abord ; fond blanc, rose bonbon pour l'action, texte noir.
    Boutons roses : texte fonce (#141414 sur #FF4FA3 = 6,4:1, AA). */
 :root {
   --rose: #FF4FA3;
@@ -80,8 +80,12 @@ button, input, select { font: inherit; color: inherit; }
 .pied .slogan { font-size: 1.05rem; font-weight: 700; color: var(--rose); margin: 0 0 .3rem; }
 .pied p { margin: .2rem 0; }
 .pied-contact { font-style: normal; }
+.pied-contact p { display: grid; grid-template-columns: 5.5rem 1fr; }
 .pied-libelle { display: inline-block; min-width: 5.5rem; color: #b9b9c0; }
-.pied-discret { color: #b9b9c0; }
+.pied-reseaux { list-style: none; display: flex; gap: .6rem; margin: .7rem 0 0; padding: 0; }
+.pied-reseaux span, .pied-reseaux a { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #2a2a2e; color: #fff; }
+.pied-reseaux span { cursor: default; }
+.pied-reseaux a:hover { background: var(--rose); color: var(--texte); }
 .pied-liens { display: flex; flex-direction: column; gap: .4rem; }
 .pied-liens a { color: #fff; }
 .pied-copyright { max-width: 1280px; margin: 1.25rem auto 0 !important; padding-top: .9rem; border-top: 1px solid #333; color: #b9b9c0; font-size: .8rem; text-align: center; }

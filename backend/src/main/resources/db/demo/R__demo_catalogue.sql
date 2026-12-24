@@ -1,4 +1,4 @@
--- Catalogue de lancement Maison Chine (profil dev uniquement, jamais en prod).
+-- Catalogue de lancement Maison China (profil dev uniquement, jamais en prod).
 -- Source : catalogue fourni par l'operateur le 15/12/2026 (ancien deploiement
 -- mame-ndiaye-savon) : domaine Cosmetique, 5 categories, 17 produits. Prix a
 -- confirmer avec la cliente ; descriptions a faire relire (voir CREDITS.md).

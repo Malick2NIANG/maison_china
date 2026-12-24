@@ -17,7 +17,7 @@
   <artifactId>backend</artifactId>
   <version>0.1.0</version>
   <name>maisonchine-backend</name>
-  <description>API Maison Chine : marketplace multi-domaines (Plateforme Client + Maison Chine Manager)</description>
+  <description>API Maison China : marketplace multi-domaines (Plateforme Client + Maison China Manager)</description>
 
   <properties>
     <java.version>17</java.version>

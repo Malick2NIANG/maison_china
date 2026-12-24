@@ -1,4 +1,4 @@
-# Maison Chine
+# Maison China
 
 Marketplace multi-domaines (cosmétique, habillement, électronique, maison, accessoires… et tout domaine que la Gérante créera), mobile-first. Projet dédié, indépendant de SenYummies.
 
@@ -6,7 +6,7 @@ Marketplace multi-domaines (cosmétique, habillement, électronique, maison, acc
 .
 ├── backend/            API Spring Boot 4.1 (Java 17) + MySQL 8, Flyway
 ├── frontend-client/    App Client (React + Vite) : catalogue public et panier, sans connexion
-├── frontend-manager/   Maison Chine Manager (React + Vite) : connexion, menus par rôle, catalogue de la Gérante
+├── frontend-manager/   Maison China Manager (React + Vite) : connexion, menus par rôle, catalogue de la Gérante
 ├── contrat_api/        openapi.yaml : contrat de référence, écrit avant le code
 ├── docs/               modèle de données, journal des décisions
 ├── scripts/            verifier-api.py : vérification de bout en bout

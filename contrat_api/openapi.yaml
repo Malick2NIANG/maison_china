@@ -1,14 +1,14 @@
 openapi: 3.0.3
 info:
-  title: Maison Chine API
+  title: Maison China API
   version: "0.2.0"
   description: |
-    API de Maison Chine, marketplace multi-domaines (cosmétique, habillement,
+    API de Maison China, marketplace multi-domaines (cosmétique, habillement,
     électronique, maison, accessoires... et tout domaine que la Gérante créera).
     Consommée par deux frontends :
     - **Plateforme Client** (public, mobile-first) : catalogue, panier
       multi-domaines, checkout invité sans compte, suivi par jeton ;
-    - **Maison Chine Manager** (interne) : back-office par rôle, authentifié par JWT.
+    - **Maison China Manager** (interne) : back-office par rôle, authentifié par JWT.
 
     Ce contrat est la source de vérité entre backend et frontends : il est
     écrit AVANT le code et toute modification de l'API commence ici.

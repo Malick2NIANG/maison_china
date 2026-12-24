@@ -1,9 +1,9 @@
-# Décisions techniques — Maison Chine
+# Décisions techniques — Maison China
 
 Journal des décisions (la plus récente en bas). Chaque entrée : contexte, décision, conséquence.
 
 ## 24/12/2026 — Projet dédié, monorepo
-- **Contexte** : SenYummies fige le catalogue dans un fichier de config par client ; Maison Chine exige un catalogue vivant et multi-domaines.
+- **Contexte** : SenYummies fige le catalogue dans un fichier de config par client ; Maison China exige un catalogue vivant et multi-domaines.
 - **Décision** : code source entièrement nouveau (pas une branche SenYummies), dans **un seul dépôt** : `backend/`, `frontend-client/`, `frontend-manager/`, `contrat_api/`. Un seul développeur pour l'instant : un monorepo évite de synchroniser trois dépôts et permet de faire évoluer contrat + backend + fronts dans le même commit.
 - **Repris de SenYummies** (briques éprouvées, réécrites) : JWT par rôle relu en base à chaque requête, format d'erreur `{code, message, field}`, préfixe `/api/v1`, 401 vs 403 explicites, Flyway + Hibernate `validate`, montants entiers en F CFA, lignes de commande figées, jeton de suivi invité (empreinte SHA-256 seule en base), interface `PaymentProvider` avec prestataire simulé, comptes de dev par variable d'environnement, vérification de configuration en profil prod.
 
@@ -29,7 +29,7 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - **Contexte** : c'est le Vendeur, au comptoir, qui constate en premier qu'un article est épuisé.
 - **Décision** : `PATCH /produits/{id}/disponibilite` est ouvert aux rôles GERANT et VENDEUR. Tout le reste (créer, modifier, archiver un domaine, une catégorie ou un produit ; nom, prix, photo) reste réservé à la Gérante.
 
-## 24/12/2026 — Maison Chine Manager v0.1 (partie Gérante)
+## 24/12/2026 — Maison China Manager v0.1 (partie Gérante)
 - React 18 + Vite 6 + React Router 7, sans bibliothèque de composants : CSS maison aux couleurs du cahier des charges (blanc, rose #FF4FA3 pour les actions, texte #141414). Texte foncé sur les boutons roses (le blanc sur ce rose ne passe pas le contraste AA).
 - Navigation du catalogue en trois niveaux (Domaines › Catégories › Produits) avec fil d'Ariane, plutôt qu'un écran unique : c'est le modèle mental de la Gérante et chaque liste reste courte.
 - Changement de statut toujours confirmé ; pour un domaine ou une catégorie, la fenêtre compte le contenu masqué et l'écrit en clair. Archiver un conteneur non vide exige de cocher une case. « Restaurer » remet en ACTIF.
@@ -69,8 +69,9 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 
 ## 24/12/2026 — Identité visuelle, pied de page, catalogue de lancement
 - Le logo rond de la cliente sert d'en-tête au Client et au Manager. La photo de la façade sert de bannière d'accueil au Client. Droits à confirmer, voir `CREDITS.md`.
-- Pied de page du Client : adresse « Maison Chine, Pikine, Dakar ». **Le téléphone `+221 70 000 00 00` est un numéro fictif provisoire, à confirmer avec la cliente.** Il n'est pas cliquable tant qu'il n'est pas confirmé ; la valeur est dans `frontend-client/src/utils/contact.js`.
-- Aucun réseau social : seulement la mention neutre « Réseaux sociaux à venir », sans lien.
+- Pied de page du Client : adresse « Maison China, rue Mame Ndiaye Savon, Pikine, Dakar ». **Le téléphone `+221 70 000 00 00` est un numéro fictif provisoire, à confirmer avec la cliente.** Il n'est pas cliquable tant qu'il n'est pas confirmé ; la valeur est dans `frontend-client/src/utils/contact.js`.
+- Réseaux sociaux : icônes TikTok, Instagram, WhatsApp et Facebook (chemins SVG de Simple Icons, licence CC0) affichées **sans lien** tant que les comptes ne sont pas connus. Aucune URL inventée. Pour rendre une icône cliquable, il suffit de renseigner son URL dans `CONTACT.reseaux` (`frontend-client/src/utils/contact.js`).
+- Nom affiché : « Maison China ». Les identifiants techniques restent en `maisonchine` (base, projet Docker, paquet Java, clés localStorage, tunnels). Le slogan « Fini les voyages en Chine » parle du pays et ne change pas.
 - Catalogue de lancement chargé en profil dev (`R__demo_catalogue.sql`) : Cosmétique seulement, soit 5 catégories et 17 produits, chacun avec une photo. Les 5 autres domaines attendent la liste de produits de la cliente.
 - Les anciennes données de démonstration sont archivées et non supprimées, car d'anciennes commandes les référencent. Le script réserve les catégories 101+ et les produits 101+ pour ne pas entrer en collision avec des données de test.
 - Les tests e2e du Client créent un domaine de test temporaire (« Maison test e2e ») pour couvrir le panier multi-domaines, puis l'archivent.

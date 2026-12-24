@@ -4,6 +4,9 @@
 - `frontend-client/src/assets/logo.webp`, `frontend-manager/src/assets/logo.webp` : logo rond de la cliente (photo de la cliente avec ses produits), fourni par l'opérateur. Réduit à 192 × 192 px en WebP. **Droit à l'image à confirmer avec la cliente.**
 - `frontend-client/src/assets/facade-maison-chine.jpg` : photo de la façade de l'immeuble (enseignes « Bienvenue », « Maison Chine », « Mame Ndiaye Savon »), fournie par l'opérateur le 15/12/2026. Réduite à 726 × 1280 px.
 
+## Icônes des réseaux sociaux
+- `frontend-client/src/utils/reseaux.js` : chemins SVG TikTok, Instagram, WhatsApp et Facebook tirés de [Simple Icons](https://simpleicons.org) 16.41.0, sous licence [CC0 1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md). Ces logos restent des marques de leurs propriétaires et ne servent qu'à renvoyer vers les comptes de la boutique.
+
 ## Catalogue de lancement
 - `backend/src/main/resources/db/demo/R__demo_catalogue.sql` : domaine Cosmétique, 5 catégories et 17 produits. Les noms et les prix ont été fournis par l'opérateur le 15/12/2026 et repris du projet d'origine. Les descriptions ont été rédigées par l'équipe. **Les prix et les descriptions doivent être relus par la cliente.**
 
