@@ -5,7 +5,7 @@ Marketplace multi-domaines (cosmétique, habillement, électronique, maison, acc
 ```
 .
 ├── backend/            API Spring Boot 4.1 (Java 17) + MySQL 8, Flyway
-├── frontend-client/    Plateforme Client (React + Vite) — à venir
+├── frontend-client/    App Client (React + Vite) : catalogue public et panier, sans connexion
 ├── frontend-manager/   Maison Chine Manager (React + Vite) : connexion, menus par rôle, catalogue de la Gérante
 ├── contrat_api/        openapi.yaml : contrat de référence, écrit avant le code
 ├── docs/               modèle de données, journal des décisions
@@ -41,6 +41,12 @@ Back-office (port 5184) :
 
 ```bash
 cd frontend-manager && npm install && npm run dev
+```
+
+App Client (port 5183) :
+
+```bash
+cd frontend-client && npm install && npm run dev
 ```
 
 Arrêter : `docker compose down` (ajouter `-v` pour effacer aussi la base et les photos).

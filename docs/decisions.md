@@ -37,6 +37,14 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Tableaux affichés en fiches empilées sous 800 px ; test e2e garde-fou : aucun débordement horizontal à 360 px.
 - Tests e2e Playwright contre le vrai backend Docker (pas de simulation de l'API) ; chaque passage archive les données qu'il a créées.
 
+## 24/12/2026 — App Client v0.1 (catalogue et panier)
+- Périmètre volontairement serré : navigation du catalogue et panier. Ni commande ni paiement ; « Commander » est affiché désactivé.
+- Filtres du catalogue stockés dans l'URL (`?domaineId=…&tri=…&page=…`) : liens partageables, bouton retour du navigateur fiable. Tout changement de filtre revient à la page 1 ; changer de domaine efface la catégorie.
+- Panier côté navigateur uniquement (`localStorage`, format versionné, relu de façon tolérante). Prix capturés à l'ajout puis actualisés à l'ouverture du panier ; un produit passé en rupture ou retiré est conservé, signalé et sorti du total plutôt que supprimé en silence.
+- Récapitulatif par domaine calculé comme le backend (ordre de première apparition). Frais de livraison non ajoutés au total : simple mention « 1 500 F CFA si livraison », le mode n'étant choisi qu'au checkout.
+- Pas d'image par domaine dans le modèle : tuiles en couleurs pastel (stables par identifiant). Produits sans photo : initiales sur fond pastel.
+- Tests e2e Playwright en lecture seule contre le vrai backend (catalogue de démo) ; seule la pagination est simulée (13 produits < 24 par page).
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.

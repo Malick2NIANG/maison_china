@@ -1,8 +1,56 @@
-# Plateforme Client (à venir)
+# Maison Chine — App Client
 
-Web app React + Vite, mobile-first : catalogue multi-domaines, recherche et filtres, panier multi-domaines, checkout invité, suivi de commande.
+Vitrine publique React 18 + Vite 6, mobile d'abord, sans connexion : on parcourt le catalogue et on remplit un panier.
 
-- Port de dev prévu : **5183** (déjà autorisé en CORS par le backend).
-- API : `http://localhost:8180/api/v1` — contrat : [`../contrat_api/openapi.yaml`](../contrat_api/openapi.yaml).
-- Aucune liste de domaines/catégories dans le code : tout vient de `GET /catalogue`.
-- Conserver le `jetonSuivi` renvoyé par `POST /commandes` (localStorage) et l'envoyer en en-tête `X-Jeton-Suivi`.
+**État (v0.1)** : accueil, catalogue (recherche, filtres, tri, pagination), fiche produit et panier. **Pas encore de commande ni de paiement** : le bouton « Commander » est désactivé.
+
+## Lancer
+
+Le backend doit tourner (`docker compose up -d` à la racine du dépôt).
+
+```bash
+npm install
+npm run dev        # http://localhost:5183 (l'API passe par le relais Vite /api -> localhost:8180)
+```
+
+| Commande | Rôle |
+|---|---|
+| `npm run lint` | ESLint |
+| `npm test` | Tests unitaires (Vitest + Testing Library) |
+| `npm run build` | Build de production dans `dist/` |
+| `npm run e2e` | Playwright **contre le vrai backend Docker** et le catalogue de démo ; captures mobile/bureau dans `e2e/captures/` (non versionnées) |
+
+`VITE_API_BASE_URL` (facultatif, défaut `/api/v1`) pointe vers une autre API.
+
+## Écrans
+
+| Route | Contenu | API |
+|---|---|---|
+| `/` | Bannière, une tuile par domaine actif (catégories, nombre de produits), nouveautés en stock | `GET /catalogue`, `GET /produits?tri=recent` |
+| `/catalogue` | Recherche, filtres domaine / catégorie / prix / en stock, tri, pagination (24 par page). Filtres dans l'URL (partageables, bouton retour) ; volet latéral sur bureau, panneau bas sur mobile | `GET /catalogue`, `GET /produits` |
+| `/produits/:id` | Photo, prix en F CFA, en stock / rupture, description, quantité ; « Ajouter au panier » désactivé en rupture ; page dédiée si le produit n'est plus visible | `GET /produits/{id}` |
+| `/panier` | Lignes (quantité, retrait), sous-total par domaine, total général | `GET /produits/{id}` par ligne (actualisation) |
+
+## Panier
+
+- Vit dans le navigateur (`localStorage`, clé `maisonchine_panier`, format versionné) et reste synchronisé entre onglets.
+- Logique pure dans `src/panier/panier.js` (testée) : mêmes limites que le backend (50 lignes, 50 par produit), récapitulatif par domaine dans l'ordre d'apparition, comme `POST /commandes`.
+- À l'ouverture du panier, chaque produit est relu : le prix est mis à jour ; un produit en rupture ou retiré du catalogue reste affiché, marqué « Indisponible », hors total. Une erreur réseau laisse la ligne telle quelle.
+- Rien n'y fait foi : le serveur recalculera tout à la commande.
+
+## Organisation
+
+```
+src/
+  api/client.js      appels publics, format d'erreur { code, message, field }, urlPhoto
+  panier/            panier.js (logique pure), PanierContext.jsx (état + localStorage)
+  pages/             Accueil, Catalogue (+ filtres.js), FicheProduit, Panier, Introuvable
+  components/        EnTete, PiedDePage, CarteProduit, Photo, Quantite, Notification, Disposition
+  styles/app.css     mobile d'abord ; ruptures à 640 et 960 px
+e2e/                 catalogue.spec.js (parcours), affichage.spec.js (débordement 360 px + captures)
+```
+
+## Pour la suite (checkout)
+
+- Aucune liste de domaines ou de catégories dans le code : tout vient de `GET /catalogue`.
+- `POST /commandes` renvoie un `jetonSuivi` : le conserver (localStorage) et l'envoyer dans l'en-tête `X-Jeton-Suivi` pour le suivi invité.
