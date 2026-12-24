@@ -10,7 +10,7 @@ async function passerCommande(request, mode, note) {
   const r = await request.post(`${API}/commandes`, { data: {
     mode, moyenPaiement: 'WAVE', client: { nom: 'Client e2e Manager', telephone: '77 765 43 21' },
     adresseLivraison: mode === 'LIVRAISON' ? 'Pikine Icotaf, villa 12' : null, note,
-    lignes: [{ produitId: 1, quantite: 2 }, { produitId: 13, quantite: 1 }],
+    lignes: [{ produitId: 101, quantite: 2 }, { produitId: 115, quantite: 1 }], // catalogue de lancement : savon, parfum
   } })
   expect(r.status()).toBe(201)
   const { commande, jetonSuivi } = await r.json()
@@ -38,8 +38,8 @@ test('une commande traverse Preparation puis Livreur jusqu\'a « Livrée »', as
   let carte = aPreparer.getByTestId(`commande-${cmd.id}`)
   await expect(carte).toBeVisible()
   await expect(carte).toContainText(note)
-  await expect(carte.getByRole('region', { name: 'Cosmétique' })).toContainText('2 ×')
-  await expect(carte.getByRole('region', { name: 'Accessoires' })).toContainText('1 ×')
+  await expect(carte.getByRole('region', { name: 'Cosmétique' })).toContainText('2 × Savon karité & vitamine E')
+  await expect(carte.getByRole('region', { name: 'Cosmétique' })).toContainText('1 × Eau de parfum signature')
   await expect(carte.getByText('Livraison', { exact: true })).toBeVisible()
   await carte.getByRole('button', { name: 'Commencer la préparation' }).click()
   await expect(page.getByText(`Commande n° ${cmd.id} en préparation`)).toBeVisible()
@@ -97,7 +97,7 @@ test('« Actualiser » fait apparaitre une nouvelle commande sans recharger la p
 
 for (const [role, url] of [['PREPARATION', '/preparation'], ['LIVREUR', '/livraisons']]) {
   test(`${role} : rendu mobile 360 px et bureau`, async ({ page, request }) => {
-    const cmd = await passerCommande(request, 'LIVRAISON', 'Merci de bien emballer la montre')
+    const cmd = await passerCommande(request, 'LIVRAISON', 'Merci de bien emballer le parfum')
     if (role === 'LIVREUR') {
       const jp = await jetonPersonnel(request, 'PREPARATION')
       for (const statut of ['EN_PREPARATION', 'PRETE']) {

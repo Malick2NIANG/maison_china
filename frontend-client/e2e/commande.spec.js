@@ -17,8 +17,8 @@ const ligne = (id, nom, prix, domaineId, domaineNom, categorieNom, quantite) =>
 async function remplirPanier(page) {
   await page.goto('/')
   await page.evaluate((lignes) => localStorage.setItem('maisonchine_panier', JSON.stringify({ version: 1, lignes })), [
-    ligne(1, 'Savon au karité 200 g', 2500, 1, 'Cosmétique', 'Savons', 2),
-    ligne(13, 'Montre acier femme', 30000, 5, 'Accessoires', 'Montres', 1),
+    ligne(101, 'Savon karité & vitamine E', 2500, 1, 'Cosmétique', 'Savons', 2),
+    ligne(115, 'Eau de parfum signature', 12000, 1, 'Cosmétique', 'Parfums & brumes', 1),
   ])
 }
 
@@ -32,26 +32,26 @@ test('livraison : panier -> commande -> confirmation -> suivi', async ({ page })
   await page.goto('/panier')
   await page.getByRole('link', { name: 'Commander' }).click()
   await expect(page).toHaveURL(/\/commande$/)
-  await expect(page.getByTestId('sous-total')).toHaveText('35 000 F CFA')
+  await expect(page.getByTestId('sous-total')).toHaveText('17 000 F CFA')
   await expect(page.getByTestId('frais')).toHaveText('1 500 F CFA')
-  await expect(page.getByTestId('total-commande')).toHaveText('36 500 F CFA')
+  await expect(page.getByTestId('total-commande')).toHaveText('18 500 F CFA')
 
   await page.getByRole('button', { name: /^Payer/ }).click() // formulaire vide : refuse sans appel
   await expect(page.getByText("L'adresse de livraison est obligatoire.")).toBeVisible()
   await page.getByLabel('Adresse de livraison').fill('Pikine Icotaf, près de la pharmacie')
   await coordonnees(page)
   await page.getByLabel('Orange Money').check()
-  await page.getByRole('button', { name: /^Payer 36/ }).click()
+  await page.getByRole('button', { name: /^Payer 18/ }).click()
 
   await expect(page).toHaveURL(/\/commande\/confirmation\/\d+$/)
   await expect(page.getByRole('heading', { name: 'Merci, votre commande est enregistrée' })).toBeVisible()
   await expect(page.getByTestId('statut-commande')).toHaveText('Commande confirmée') // paiement simule
-  await expect(page.getByTestId('total-confirme')).toHaveText('36 500 F CFA')
+  await expect(page.getByTestId('total-confirme')).toHaveText('18 500 F CFA')
   await expect(page.getByTestId('jeton-suivi')).toHaveText(/^[A-Za-z0-9_-]{43}$/)
   await expect(page.getByTestId('compteur-panier')).toHaveCount(0) // panier vide
 
   await page.reload() // la confirmation se relit avec le jeton memorise
-  await expect(page.getByTestId('total-confirme')).toHaveText('36 500 F CFA')
+  await expect(page.getByTestId('total-confirme')).toHaveText('18 500 F CFA')
 
   await page.getByRole('link', { name: 'Suivre ma commande' }).click()
   await expect(page.getByTestId('statut-suivi')).toHaveText('Commande confirmée')
@@ -67,11 +67,11 @@ test('retrait : sans frais ni adresse ; le statut change cote boutique et se rel
   await page.getByLabel(/Retrait en boutique/).check()
   await expect(page.getByLabel('Adresse de livraison')).toHaveCount(0)
   await expect(page.getByTestId('frais')).toHaveText('Gratuit')
-  await expect(page.getByTestId('total-commande')).toHaveText('35 000 F CFA')
+  await expect(page.getByTestId('total-commande')).toHaveText('17 000 F CFA')
   await coordonnees(page)
   await page.getByLabel('Wave').check()
-  await page.getByRole('button', { name: /^Payer 35/ }).click()
-  await expect(page.getByTestId('total-confirme')).toHaveText('35 000 F CFA')
+  await page.getByRole('button', { name: /^Payer 17/ }).click()
+  await expect(page.getByTestId('total-confirme')).toHaveText('17 000 F CFA')
   const id = Number((await page.getByTestId('numero-commande').textContent()).replace(/\D/g, ''))
 
   // La preparation passe la commande en preparation (API du personnel).

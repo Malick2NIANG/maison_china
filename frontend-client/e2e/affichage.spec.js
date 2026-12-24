@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
 
 const ECRANS = { mobile: { width: 360, height: 780 }, bureau: { width: 1366, height: 860 } }
-const PAGES = [['accueil', '/'], ['catalogue', '/catalogue'], ['fiche', '/produits/1'], ['rupture', '/produits/4'], ['panier', '/panier']]
+const PAGES = [['accueil', '/'], ['catalogue', '/catalogue'], ['fiche', '/produits/101'], ['panier', '/panier']]
 
 async function remplirPanier(page) {
   await page.evaluate(() => localStorage.setItem('maisonchine_panier', JSON.stringify({ version: 1, lignes: [
-    { produitId: 1, nom: 'Savon au karité 200 g', prix: 2500, photoUrl: null, domaineId: 1, domaineNom: 'Cosmétique', categorieNom: 'Savons', quantite: 2, indisponible: false },
-    { produitId: 13, nom: 'Montre acier femme', prix: 30000, photoUrl: null, domaineId: 5, domaineNom: 'Accessoires', categorieNom: 'Montres', quantite: 1, indisponible: false },
-    { produitId: 11, nom: 'Mixeur blender 1,5 L', prix: 22000, photoUrl: null, domaineId: 4, domaineNom: 'Maison', categorieNom: 'Cuisine', quantite: 1, indisponible: false },
+    { produitId: 101, nom: 'Savon karité & vitamine E', prix: 2500, photoUrl: null, domaineId: 1, domaineNom: 'Cosmétique', categorieNom: 'Savons', quantite: 2, indisponible: false },
+    { produitId: 115, nom: 'Eau de parfum signature', prix: 12000, photoUrl: null, domaineId: 1, domaineNom: 'Cosmétique', categorieNom: 'Parfums & brumes', quantite: 1, indisponible: false },
+    { produitId: 112, nom: 'Huile corporelle nourrissante', prix: 5000, photoUrl: null, domaineId: 1, domaineNom: 'Cosmétique', categorieNom: 'Huiles & sérums', quantite: 1, indisponible: false },
   ] })))
 }
 
@@ -37,7 +37,7 @@ test('mobile : le panneau de filtres s\'ouvre et se ferme', async ({ page }) => 
   await page.getByLabel('En stock uniquement').click()
   await expect(page.getByLabel('En stock uniquement')).toBeChecked()
   await page.screenshot({ path: 'e2e/captures/mobile-filtres.png' })
-  await page.getByRole('button', { name: /^Voir 12 produits/ }).click()
+  await page.getByRole('button', { name: /^Voir \d+ produits/ }).click()
   await expect(panneau).toBeHidden()
   await expect(page.getByRole('button', { name: 'Filtres (1)' })).toBeVisible()
 })

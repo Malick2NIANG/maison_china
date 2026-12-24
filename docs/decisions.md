@@ -67,6 +67,15 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Livreur : téléphone et détail des articles affichés seulement pour ses livraisons en cours ; pour les commandes prêtes, l'adresse suffit à choisir sa course.
 - « Historique » du Livreur laissé « bientôt » (hors périmètre de cette étape).
 
+## 24/12/2026 — Identité visuelle, pied de page, catalogue de lancement
+- Le logo rond de la cliente sert d'en-tête au Client et au Manager. La photo de la façade sert de bannière d'accueil au Client. Droits à confirmer, voir `CREDITS.md`.
+- Pied de page du Client : adresse « Maison Chine, Pikine, Dakar ». **Le téléphone `+221 70 000 00 00` est un numéro fictif provisoire, à confirmer avec la cliente.** Il n'est pas cliquable tant qu'il n'est pas confirmé ; la valeur est dans `frontend-client/src/utils/contact.js`.
+- Aucun réseau social : seulement la mention neutre « Réseaux sociaux à venir », sans lien.
+- Catalogue de lancement chargé en profil dev (`R__demo_catalogue.sql`) : Cosmétique seulement, soit 5 catégories et 17 produits, chacun avec une photo. Les 5 autres domaines attendent la liste de produits de la cliente.
+- Les anciennes données de démonstration sont archivées et non supprimées, car d'anciennes commandes les référencent. Le script réserve les catégories 101+ et les produits 101+ pour ne pas entrer en collision avec des données de test.
+- Les tests e2e du Client créent un domaine de test temporaire (« Maison test e2e ») pour couvrir le panier multi-domaines, puis l'archivent.
+- Le chargement du catalogue en production n'est pas encore décidé : saisie par la Gérante dans le Manager, ou script d'import.
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.

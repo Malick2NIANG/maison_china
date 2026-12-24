@@ -45,6 +45,11 @@ public class PhotoController {
     private static final long TAILLE_MAX = 2L * 1024 * 1024;
     private static final Pattern NOM_VALIDE = Pattern.compile("^[0-9a-f-]{36}\\.(jpg|png|webp)$");
 
+    /** Nom de fichier accepte : UUID + extension (jamais de chemin). */
+    static boolean nomValide(String nom) {
+        return NOM_VALIDE.matcher(nom).matches();
+    }
+
     private final Path dossier;
 
     public PhotoController(@Value("${app.photos.dossier}") String dossier) throws IOException {
