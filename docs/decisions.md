@@ -12,7 +12,7 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 
 ## 24/12/2026 — Rôles et routes
 - 5 rôles : `GERANT`, `MANAGER`, `VENDEUR`, `PREPARATION` (équivalent générique de `CUISINE`), `LIVREUR`.
-- Écriture du catalogue : Gérante seule (cahier des charges 4.2), y compris disponible/rupture. À rediscuter si la Gérante souhaite déléguer la rupture au Vendeur.
+- Écriture du catalogue : Gérante seule (cahier des charges 4.2), sauf disponible/rupture (voir 24/12/2026 — Rupture par le Vendeur).
 - Vocabulaire de l'API en français (`/domaines`, `/commandes`, `/personnel`…), champs en camelCase français.
 
 ## 24/12/2026 — Commandes
@@ -24,6 +24,18 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 ## 24/12/2026 — Environnement de dev
 - Projet Docker Compose nommé explicitement `maisonchine` (leçon de l'incident SenYummies du 08/10/2026 : ne jamais partager un nom de projet générique).
 - Ports hôte distincts de SenYummies : backend **8180**, MySQL **127.0.0.1:3316** ; fronts prévus sur **5183** (client) et **5184** (manager), déjà autorisés en CORS.
+
+## 24/12/2026 — Rupture par le Vendeur (validé)
+- **Contexte** : c'est le Vendeur, au comptoir, qui constate en premier qu'un article est épuisé.
+- **Décision** : `PATCH /produits/{id}/disponibilite` est ouvert aux rôles GERANT et VENDEUR. Tout le reste (créer, modifier, archiver un domaine, une catégorie ou un produit ; nom, prix, photo) reste réservé à la Gérante.
+
+## 24/12/2026 — Maison Chine Manager v0.1 (partie Gérante)
+- React 18 + Vite 6 + React Router 7, sans bibliothèque de composants : CSS maison aux couleurs du cahier des charges (blanc, rose #FF4FA3 pour les actions, texte #141414). Texte foncé sur les boutons roses (le blanc sur ce rose ne passe pas le contraste AA).
+- Navigation du catalogue en trois niveaux (Domaines › Catégories › Produits) avec fil d'Ariane, plutôt qu'un écran unique : c'est le modèle mental de la Gérante et chaque liste reste courte.
+- Changement de statut toujours confirmé ; pour un domaine ou une catégorie, la fenêtre compte le contenu masqué et l'écrit en clair. Archiver un conteneur non vide exige de cocher une case. « Restaurer » remet en ACTIF.
+- La bascule disponible/rupture est immédiate (un clic, sans confirmation) : action fréquente et sans conséquence durable.
+- Tableaux affichés en fiches empilées sous 800 px ; test e2e garde-fou : aucun débordement horizontal à 360 px.
+- Tests e2e Playwright contre le vrai backend Docker (pas de simulation de l'API) ; chaque passage archive les données qu'il a créées.
 
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.

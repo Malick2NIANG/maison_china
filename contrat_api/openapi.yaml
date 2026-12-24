@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Maison Chine API
-  version: "0.1.0"
+  version: "0.2.0"
   description: |
     API de Maison Chine, marketplace multi-domaines (cosmétique, habillement,
     électronique, maison, accessoires... et tout domaine que la Gérante créera).
@@ -37,7 +37,7 @@ tags:
       ET tous ses parents sont `ACTIF` (un produit en rupture reste visible,
       marqué `disponible: false`). **La Gérante** voit aussi les éléments
       `INACTIF`, et `ARCHIVE` avec `inclureArchives=true`. Écriture : Gérante
-      seule. Pas de suppression : on archive (l'historique des commandes reste intact).
+      seule, sauf disponible/rupture (Gérante et Vendeur). Pas de suppression : on archive (l'historique des commandes reste intact).
   - name: Photos
   - name: Commandes
 security: []
@@ -534,8 +534,12 @@ paths:
     patch:
       tags: [Catalogue]
       summary: Marquer disponible ou en rupture
+      description: |
+        Ouvert au Vendeur, qui constate en premier au comptoir qu'un article est
+        épuisé (ou revenu). C'est la seule écriture du catalogue permise hors
+        Gérante : nom, prix, photo, catégorie et statut restent réservés à la Gérante.
       security: [{ bearerAuth: [] }]
-      x-roles: [GERANT]
+      x-roles: [GERANT, VENDEUR]
       requestBody:
         required: true
         content:

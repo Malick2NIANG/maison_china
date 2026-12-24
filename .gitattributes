@@ -1,0 +1,6 @@
+# Fins de ligne LF dans le depot (scripts executes dans Docker/Linux, SQL Flyway, etc.)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary

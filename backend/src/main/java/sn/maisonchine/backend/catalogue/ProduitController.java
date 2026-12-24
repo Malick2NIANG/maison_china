@@ -75,8 +75,8 @@ public class ProduitController {
     }
 
     @PatchMapping("/{id}/disponibilite")
-    @PreAuthorize("hasRole('GERANT')")
-    @Operation(summary = "Marquer disponible ou en rupture")
+    @PreAuthorize("hasAnyRole('GERANT', 'VENDEUR')")
+    @Operation(summary = "Marquer disponible ou en rupture (Gérante, ou Vendeur qui constate la rupture au comptoir)")
     public ProduitVue disponibilite(@PathVariable Long id, @Valid @RequestBody DisponibiliteSaisie s) {
         return service.changerDisponibilite(id, s.disponible());
     }

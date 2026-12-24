@@ -109,6 +109,12 @@ pr2 = attendu("modifier le produit (prix)", appel("PUT", f"/produits/{pr['id']}"
 attendu("modifier avec une version perimee", appel("PUT", f"/produits/{pr['id']}", {"categorieId": c["id"], "nom": "Biberon", "prix": 5200, "version": pr["version"]}, jeton=G), 409, "VERSION_CONFLICT")
 attendu("marquer en rupture", appel("PATCH", f"/produits/{pr['id']}/disponibilite", {"disponible": False}, jeton=G), 200)
 attendu("remettre disponible", appel("PATCH", f"/produits/{pr['id']}/disponibilite", {"disponible": True}, jeton=G), 200)
+attendu("VENDEUR marque une rupture au comptoir", appel("PATCH", f"/produits/{pr['id']}/disponibilite", {"disponible": False}, jeton=V), 200)
+attendu("VENDEUR remet le produit disponible", appel("PATCH", f"/produits/{pr['id']}/disponibilite", {"disponible": True}, jeton=V), 200)
+for nom, j in [("MANAGER", M), ("PREPARATION", P), ("LIVREUR", L)]:
+    attendu(f"disponibilite par {nom}", appel("PATCH", f"/produits/{pr['id']}/disponibilite", {"disponible": False}, jeton=j), 403, "ACCESS_DENIED")
+attendu("VENDEUR ne modifie pas le prix", appel("PUT", f"/produits/{pr['id']}", {"categorieId": c["id"], "nom": "Biberon", "prix": 1}, jeton=V), 403, "ACCESS_DENIED")
+attendu("VENDEUR ne change pas le statut", appel("PATCH", f"/produits/{pr['id']}/statut", {"statut": "ARCHIVE"}, jeton=V), 403, "ACCESS_DENIED")
 
 print("\n4. Visibilite en cascade (masquer / reactiver un domaine)")
 attendu("desactiver le domaine", appel("PATCH", f"/domaines/{d['id']}/statut", {"statut": "INACTIF"}, jeton=G), 200)
