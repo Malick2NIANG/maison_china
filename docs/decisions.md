@@ -45,9 +45,16 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Pas d'image par domaine dans le modèle : tuiles en couleurs pastel (stables par identifiant). Produits sans photo : initiales sur fond pastel.
 - Tests e2e Playwright en lecture seule contre le vrai backend (catalogue de démo) ; seule la pagination est simulée (13 produits < 24 par page).
 
+## 24/12/2026 — Branches et CI
+- Même schéma que SenYummies : `develop` → `staging` → `preprod` → `main`. Branche par défaut : `develop`. On travaille sur une branche issue de `develop`, puis on promeut par Pull Request.
+- Les 4 branches sont protégées : Pull Request obligatoire (sans relecture exigée pour l'instant), vérification « CI » verte obligatoire, pas de push direct (administrateur compris), pas de force push ni de suppression.
+- Un seul workflow (`.github/workflows/ci.yml`) avec un job par dossier, lancé seulement si le dossier change. Filtrage dans le workflow plutôt que par `on.paths`, pour qu'une PR qui ne touche aucun dossier ne reste pas bloquée en attente d'un statut jamais publié. Le job final « CI » résume les autres.
+- Backend : `mvn verify`. Fronts : ESLint, tests unitaires, `npm audit --audit-level=high`, build. Les tests e2e Playwright (qui exigent le backend Docker) restent locaux.
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.
 - En-tête `Idempotency-Key` sur `POST /commandes`, limitation de débit par IP.
 - Tableau de bord Manager (commandes, chiffre d'affaires).
+- CI : analyses de sécurité comme SenYummies (CodeQL, Semgrep, Trivy, ZAP) et e2e Playwright contre un backend démarré dans la CI.
 - Tests d'intégration Testcontainers dans le build (aujourd'hui : tests unitaires + `scripts/verifier-api.py` contre l'environnement Docker).

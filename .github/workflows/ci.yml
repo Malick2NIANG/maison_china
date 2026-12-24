@@ -1,0 +1,139 @@
+name: CI
+# Monorepo : un job par dossier (backend, frontend-client, frontend-manager),
+# lance seulement si son dossier (ou ce fichier) a change.
+#
+# Pourquoi pas `on.paths` : un workflow filtre par chemins qui ne se declenche
+# pas ne publie aucun statut, et une verification obligatoire absente bloque la
+# PR pour toujours (ex. PR de promotion ou PR qui ne touche que docs/). Ici le
+# workflow tourne toujours ; les jobs non concernes sont « ignores » (skipped)
+# et le job final « CI », seul exige par la protection des branches, resume.
+on:
+  push:
+    branches: [main, preprod, staging, develop]
+  pull_request:
+    branches: [main, preprod, staging, develop]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changements:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      client: ${{ steps.diff.outputs.client }}
+      manager: ${{ steps.diff.outputs.manager }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Dossiers modifies
+        id: diff
+        env:
+          EVENEMENT: ${{ github.event_name }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          TETE_PR: ${{ github.event.pull_request.head.sha }}
+          AVANT: ${{ github.event.before }}
+          APRES: ${{ github.sha }}
+        run: |
+          tout() { for d in backend client manager; do echo "$d=true" >> "$GITHUB_OUTPUT"; done; echo "Tout est verifie : $1"; exit 0; }
+          if [ "$EVENEMENT" = pull_request ]; then
+            fichiers="$(git diff --name-only "$BASE_PR...$TETE_PR")" || tout "diff impossible"
+          else
+            # Nouvelle branche ou historique reecrit : pas de point de comparaison fiable.
+            if [ -z "$AVANT" ] || [ "$AVANT" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$AVANT^{commit}" 2>/dev/null; then
+              tout "pas de commit precedent"
+            fi
+            fichiers="$(git diff --name-only "$AVANT" "$APRES")"
+          fi
+          echo "$fichiers"
+          if echo "$fichiers" | grep -qx '.github/workflows/ci.yml'; then tout "workflow modifie"; fi
+          a() { echo "$fichiers" | grep -q "^$1/" && echo true || echo false; }
+          { echo "backend=$(a backend)"; echo "client=$(a frontend-client)"; echo "manager=$(a frontend-manager)"; } | tee -a "$GITHUB_OUTPUT"
+
+  backend:
+    needs: changements
+    if: needs.changements.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compilation, tests et paquet
+        run: mvn -B verify
+
+  frontend-client:
+    needs: changements
+    if: needs.changements.outputs.client == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-client
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend-client/package-lock.json
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Tests unitaires
+        run: npm test
+      - name: Vulnerabilites des dependances (npm audit)
+        run: npm audit --audit-level=high
+      - run: npm run build
+
+  frontend-manager:
+    needs: changements
+    if: needs.changements.outputs.manager == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend-manager
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend-manager/package-lock.json
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: Tests unitaires
+        run: npm test
+      - name: Vulnerabilites des dependances (npm audit)
+        run: npm audit --audit-level=high
+      - run: npm run build
+
+  ci:
+    # Seule verification exigee par la protection des branches.
+    name: CI
+    needs: [changements, backend, frontend-client, frontend-manager]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resultat
+        env:
+          RESULTATS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTATS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTATS" | jq -e '.changements.result == "success" and ([.[].result] | all(. == "success" or . == "skipped"))' > /dev/null
