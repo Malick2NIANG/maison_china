@@ -161,3 +161,28 @@ input[type="checkbox"] { width: auto; accent-color: var(--rose-fonce); }
 @media (max-width: 420px) {
   .marque.compacte .marque-nom { display: none; }
 }
+
+/* Traitement des commandes (Preparation, Livreur) */
+.actualisation { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.file { margin-bottom: 1.75rem; }
+.file h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.1rem; margin: 0 0 .75rem; }
+.compteur { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 .4rem; border-radius: 99px; background: var(--rose-pale); color: var(--rose-fonce); font-size: .85rem; }
+.grille-commandes { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); align-items: start; }
+.carte-commande { border: 1px solid var(--bord); border-radius: 12px; padding: 1rem; background: #fff; display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.carte-commande-entete { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.carte-commande-entete h3 { margin: 0; font-size: 1.05rem; margin-right: auto; }
+.badge.mode.livraison { background: #E8F1FF; color: #1F4E99; }
+.badge.mode.retrait { background: var(--fond-2); color: var(--texte); border: 1px solid var(--bord); }
+.badge.paye { background: var(--vert-pale); color: var(--vert); }
+.badge.a-encaisser { background: var(--orange-pale); color: var(--orange); }
+.carte-commande p { margin: 0; overflow-wrap: anywhere; }
+.carte-commande-client a { color: var(--rose-fonce); font-weight: 700; }
+.carte-commande-adresse { background: var(--fond-2); border-radius: 8px; padding: .5rem .7rem; }
+.carte-commande-note { background: var(--orange-pale); color: #5c3a00; border-radius: 8px; padding: .5rem .7rem; }
+.carte-commande-articles { display: flex; flex-direction: column; gap: .5rem; }
+.carte-commande-articles h4 { margin: 0 0 .25rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--texte-2); }
+.carte-commande-articles ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.carte-commande-articles li { display: flex; gap: .4rem; flex-wrap: wrap; align-items: baseline; }
+.carte-commande-articles .quantite { font-weight: 800; font-size: 1.05rem; min-width: 2.2rem; }
+.carte-commande-actions { display: flex; gap: .5rem; margin-top: .2rem; }
+.carte-commande-actions .bouton { flex: 1; min-height: 46px; font-size: 1rem; }

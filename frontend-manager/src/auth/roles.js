@@ -1,5 +1,5 @@
-// Menus par role. Seules les pages de la Gerante ont un vrai contenu pour
-// l'instant ; les autres sont des pages "a venir" (coquille qui ne casse rien).
+// Menus par role. Catalogue (Gerante), Preparation et Livraisons ont un vrai
+// contenu ; les autres sont des pages "a venir" (coquille qui ne casse rien).
 
 export const LIBELLES_ROLES = {
   GERANT: 'Gérante',
@@ -18,8 +18,8 @@ export const PAGES = [
   { chemin: '/caisse', libelle: 'Caisse', roles: ['VENDEUR'], aVenir: true },
   { chemin: '/retraits', libelle: 'Retraits en boutique', roles: ['VENDEUR'], aVenir: true },
   { chemin: '/disponibilites', libelle: 'Ruptures de stock', roles: ['VENDEUR'], aVenir: true },
-  { chemin: '/preparation', libelle: 'À préparer', roles: ['PREPARATION'], aVenir: true },
-  { chemin: '/livraisons', libelle: 'Mes livraisons', roles: ['LIVREUR'], aVenir: true },
+  { chemin: '/preparation', libelle: 'À préparer', roles: ['PREPARATION'] },
+  { chemin: '/livraisons', libelle: 'Mes livraisons', roles: ['LIVREUR'] },
   { chemin: '/historique-livraisons', libelle: 'Historique', roles: ['LIVREUR'], aVenir: true },
 ]
 

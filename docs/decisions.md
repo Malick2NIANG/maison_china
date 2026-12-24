@@ -59,6 +59,14 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Jeton de suivi mémorisé sur l'appareil ; lien de suivi avec le jeton dans le fragment `#`. La page de suivi lit le statut à la demande (bouton « Actualiser »).
 - Mention « Paiement de démonstration » visible tant que le prestataire est simulé.
 
+## 24/12/2026 — Manager v0.2 : Préparation et Livreur
+- Préparation en deux gestes, comme le cycle backend : « Commencer la préparation » (Payée → En préparation) puis « Marquer prête ». La section « En préparation » s'affiche en premier : on finit ce qu'on a commencé.
+- Files triées des plus anciennes aux plus récentes (l'API trie à l'inverse : tri fait dans le front, sur les 100 premières).
+- Boutons pilotés par `actionsPossibles` (renvoyé par le serveur) et limités aux actions de l'écran : une Manager ne verra jamais « Annuler » ici.
+- Passages sans fenêtre de confirmation : gestes fréquents, faits en boutique ou dans la rue, un clic suffit.
+- Livreur : téléphone et détail des articles affichés seulement pour ses livraisons en cours ; pour les commandes prêtes, l'adresse suffit à choisir sa course.
+- « Historique » du Livreur laissé « bientôt » (hors périmètre de cette étape).
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.
