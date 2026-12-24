@@ -24,6 +24,7 @@ import sn.maisonchine.backend.commandes.Enums.Canal;
 import sn.maisonchine.backend.commandes.Enums.ModeCommande;
 import sn.maisonchine.backend.commandes.Enums.MoyenPaiement;
 import sn.maisonchine.backend.commandes.Enums.StatutCommande;
+import sn.maisonchine.backend.commandes.Enums.StatutPaiement;
 import sn.maisonchine.backend.commun.AccesInterditException;
 import sn.maisonchine.backend.commun.ConflitException;
 import sn.maisonchine.backend.commun.Page;
@@ -79,6 +80,16 @@ public class CommandeService {
                         "Le paiement en espèces se fait uniquement au comptoir.", "moyenPaiement");
             }
         }
+        if (s.avecRemiseImmediate()) {
+            if (canal != Canal.COMPTOIR) {
+                throw new RequeteInvalideException("REMISE_IMMEDIATE_INTERDITE",
+                        "La remise immédiate est réservée aux ventes au comptoir.", "remiseImmediate");
+            }
+            if (s.mode() != ModeCommande.RETRAIT) {
+                throw new RequeteInvalideException("REMISE_IMMEDIATE_INTERDITE",
+                        "La remise immédiate n'est possible qu'en retrait (client présent en boutique).", "remiseImmediate");
+            }
+        }
         String adresse = vide(s.adresseLivraison());
         if (s.mode() == ModeCommande.LIVRAISON && adresse == null) {
             throw new RequeteInvalideException("VALIDATION_ERROR", "L'adresse de livraison est obligatoire.", "adresseLivraison");
@@ -108,6 +119,17 @@ public class CommandeService {
             if (r.confirme()) {
                 c.confirmerPaiement(r.reference());
             }
+        }
+        if (s.avecRemiseImmediate()) {
+            // Remise en main propre seulement si l'argent est recu. Sinon (paiement
+            // asynchrone d'un vrai prestataire) : refus, et l'exception annule toute
+            // la transaction : aucune commande n'est enregistree.
+            if (c.getStatutPaiement() != StatutPaiement.PAYE) {
+                throw new ConflitException("PAIEMENT_NON_CONFIRME",
+                        "Paiement non confirmé : la remise immédiate est impossible. Encaissez en espèces ou "
+                                + "enregistrez une commande classique.", "remiseImmediate");
+            }
+            c.passerA(StatutCommande.RETIREE, UtilisateurCourant.identifiant().orElseThrow(), role);
         }
         commandes.saveAndFlush(c);
         return new CommandeCreee(SuiviVue.de(c), jeton);

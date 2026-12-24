@@ -46,7 +46,16 @@ public final class CommandeDtos {
             @Size(max = 200, message = "200 caractères maximum") String adresseLivraison,
             @Size(max = 300, message = "300 caractères maximum") String note,
             @NotEmpty(message = "Le panier est vide") @Size(max = 50, message = "50 lignes maximum")
-            List<@Valid @NotNull LigneSaisie> lignes) {
+            List<@Valid @NotNull LigneSaisie> lignes,
+            @Schema(description = "Vente au comptoir remise sur place : canal COMPTOIR et mode RETRAIT uniquement. "
+                    + "Si le paiement est confirmé dans la même requête, la commande passe directement en RETIREE "
+                    + "(historique CREEE -> PAYEE -> RETIREE) ; sinon la requête est refusée (409 PAIEMENT_NON_CONFIRME) "
+                    + "et rien n'est enregistré.", defaultValue = "false")
+            Boolean remiseImmediate) {
+
+        public boolean avecRemiseImmediate() {
+            return Boolean.TRUE.equals(remiseImmediate);
+        }
     }
 
     public record StatutCommandeSaisie(@NotNull(message = "Le statut est obligatoire") StatutCommande statut) {

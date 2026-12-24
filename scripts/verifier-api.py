@@ -67,7 +67,7 @@ print("1. Sante et catalogue public")
 attendu("GET /health", appel("GET", "/health"), 200)
 cat = attendu("GET /catalogue (anonyme)", appel("GET", "/catalogue"), 200)
 noms = [d["nom"] for d in cat["domaines"]]
-verifier("5 domaines de demonstration visibles", all(n in noms for n in ["Cosmétique", "Habillement", "Électronique", "Maison", "Accessoires"]), noms)
+verifier("6 domaines du catalogue de lancement visibles", all(n in noms for n in ["Cosmétique", "Habillement", "Chaussures", "Électronique & accessoires", "Maison & déco", "Bijoux & accessoires de mode"]), noms)
 p = attendu("GET /produits?domaineId=1", appel("GET", "/produits?domaineId=1"), 200)
 verifier("filtre par domaine", p["totalElements"] >= 5 and all(x["domaineId"] == 1 for x in p["contenu"]), p)
 p = attendu("GET /produits?q=savon", appel("GET", "/produits?q=savon"), 200)
@@ -75,8 +75,6 @@ verifier("recherche texte", p["totalElements"] >= 2 and all("savon" in x["nom"].
 p = attendu("GET /produits?prixMax=5000&tri=prix_desc", appel("GET", "/produits?prixMax=5000&tri=prix_desc"), 200)
 prix = [x["prix"] for x in p["contenu"]]
 verifier("filtre prix + tri", prix and max(prix) <= 5000 and prix == sorted(prix, reverse=True), prix)
-p = attendu("GET /produits?disponible=false", appel("GET", "/produits?disponible=false"), 200)
-verifier("un produit en rupture reste visible, marque", any(not x["disponible"] for x in p["contenu"]), p)
 
 print("\n2. Authentification et roles")
 attendu("mauvais mot de passe", appel("POST", "/auth/login", {"identifiant": "gerante", "motDePasse": "faux"}), 401, "INVALID_CREDENTIALS")
@@ -87,6 +85,10 @@ V = connexion("vendeur", ENV["APP_AUTH_SEED_VENDEUR_PASSWORD"])
 P = connexion("preparation", ENV["APP_AUTH_SEED_PREPARATION_PASSWORD"])
 L = connexion("livreur", ENV["APP_AUTH_SEED_LIVREUR_PASSWORD"])
 verifier("connexion des 5 roles", True)
+RUPTURE = 108  # Beurre de karite pur, mis en rupture le temps des verifications
+attendu("VENDEUR met un produit en rupture", appel("PATCH", f"/produits/{RUPTURE}/disponibilite", {"disponible": False}, jeton=V), 200)
+p = attendu("GET /produits?disponible=false", appel("GET", "/produits?disponible=false"), 200)
+verifier("un produit en rupture reste visible, marque", any(x["id"] == RUPTURE and not x["disponible"] for x in p["contenu"]), p)
 moi = attendu("GET /auth/me", appel("GET", "/auth/me", jeton=G), 200)
 verifier("role GERANT", moi.get("role") == "GERANT", moi)
 attendu("POST /domaines sans jeton", appel("POST", "/domaines", {"nom": "X"}), 401, "UNAUTHENTICATED")
@@ -137,15 +139,16 @@ attendu("restaurer la categorie d'un domaine archive", appel("PATCH", f"/categor
 print("\n5. Commande invitee multi-domaines + suivi")
 panier = {"mode": "LIVRAISON", "moyenPaiement": "WAVE", "client": {"nom": "Awa Diop", "telephone": "77 123 45 67"},
           "adresseLivraison": "Pikine, Cité Lobatt Fall",
-          "lignes": [{"produitId": 1, "quantite": 2}, {"produitId": 9, "quantite": 1}, {"produitId": 6, "quantite": 1}, {"produitId": 1, "quantite": 1}]}
+          "lignes": [{"produitId": 101, "quantite": 2}, {"produitId": 1002, "quantite": 1}, {"produitId": 1011, "quantite": 1}, {"produitId": 101, "quantite": 1}]}
 cc = attendu("POST /commandes (anonyme, 3 domaines)", appel("POST", "/commandes", panier), 201)
 cmd, jeton_suivi = cc["commande"], cc["jetonSuivi"]
 verifier("paiement simule confirme -> PAYEE", cmd["statut"] == "PAYEE" and cmd["statutPaiement"] == "PAYE", cmd)
 verifier("canal EN_LIGNE + jeton de suivi", cmd["canal"] == "EN_LIGNE" and jeton_suivi and len(jeton_suivi) >= 40, cc)
 verifier("lignes d'un meme produit fusionnees", len(cmd["lignes"]) == 3 and cmd["lignes"][0]["quantite"] == 3, cmd["lignes"])
-verifier("recapitulatif par domaine (3 domaines)", sorted(x["domaineNom"] for x in cmd["domaines"]) == ["Cosmétique", "Habillement", "Électronique"], cmd["domaines"])
-verifier("totaux recalcules par le serveur", cmd["sousTotal"] == 3 * 2500 + 95000 + 18000 and cmd["fraisLivraison"] == 1500 and cmd["total"] == cmd["sousTotal"] + 1500, cmd)
-attendu("produit en rupture refuse", appel("POST", "/commandes", {**panier, "lignes": [{"produitId": 4, "quantite": 1}]}), 409, "PRODUIT_INDISPONIBLE")
+verifier("recapitulatif par domaine (3 domaines)", sorted(x["domaineNom"] for x in cmd["domaines"]) == ["Cosmétique", "Habillement", "Électronique & accessoires"], cmd["domaines"])
+verifier("totaux recalcules par le serveur", cmd["sousTotal"] == 3 * 2500 + 8000 + 6000 and cmd["fraisLivraison"] == 1500 and cmd["total"] == cmd["sousTotal"] + 1500, cmd)
+attendu("produit en rupture refuse", appel("POST", "/commandes", {**panier, "lignes": [{"produitId": RUPTURE, "quantite": 1}]}), 409, "PRODUIT_INDISPONIBLE")
+attendu("remettre le produit disponible", appel("PATCH", f"/produits/{RUPTURE}/disponibilite", {"disponible": True}, jeton=V), 200)
 attendu("especes en ligne refusees", appel("POST", "/commandes", {**panier, "moyenPaiement": "ESPECES"}), 400, "MOYEN_PAIEMENT_INDISPONIBLE")
 e = attendu("telephone invalide", appel("POST", "/commandes", {**panier, "client": {"nom": "A", "telephone": "12345"}}), 400, "TELEPHONE_INVALIDE")
 attendu("livraison sans adresse", appel("POST", "/commandes", {**panier, "adresseLivraison": " "}), 400, "VALIDATION_ERROR")
@@ -172,14 +175,26 @@ s = appel("GET", f"/commandes/{cmd['id']}/suivi", entetes={"X-Jeton-Suivi": jeto
 verifier("le client voit LIVREE et les etapes horodatees", s["statut"] == "LIVREE" and len(s["etapes"]) == 6, s)
 
 print("\n7. Vente comptoir (retrait) et annulation")
-cc = attendu("PREPARATION ne saisit pas de commande", appel("POST", "/commandes", {"mode": "RETRAIT", "moyenPaiement": "ESPECES", "lignes": [{"produitId": 10, "quantite": 1}]}, jeton=P), 403)
-cc = attendu("VENDEUR : vente comptoir en especes", appel("POST", "/commandes", {"mode": "RETRAIT", "moyenPaiement": "ESPECES", "lignes": [{"produitId": 10, "quantite": 1}, {"produitId": 12, "quantite": 1}]}, jeton=V), 201)
+cc = attendu("PREPARATION ne saisit pas de commande", appel("POST", "/commandes", {"mode": "RETRAIT", "moyenPaiement": "ESPECES", "lignes": [{"produitId": 1020, "quantite": 1}]}, jeton=P), 403)
+cc = attendu("VENDEUR : vente comptoir en especes", appel("POST", "/commandes", {"mode": "RETRAIT", "moyenPaiement": "ESPECES", "lignes": [{"produitId": 1020, "quantite": 1}, {"produitId": 1015, "quantite": 1}]}, jeton=V), 201)
 comptoir = cc["commande"]
 verifier("canal COMPTOIR, encaissee (PAYEE), sans jeton de suivi, sans frais", comptoir["canal"] == "COMPTOIR" and comptoir["statut"] == "PAYEE" and cc["jetonSuivi"] is None and comptoir["fraisLivraison"] == 0, cc)
 appel("PATCH", f"/commandes/{comptoir['id']}/statut", {"statut": "EN_PREPARATION"}, jeton=P)
 appel("PATCH", f"/commandes/{comptoir['id']}/statut", {"statut": "PRETE"}, jeton=P)
 attendu("LIVREUR : PRETE -> EN_LIVRAISON sur un retrait", appel("PATCH", f"/commandes/{comptoir['id']}/statut", {"statut": "EN_LIVRAISON"}, jeton=L), 403, "TRANSITION_INTERDITE")
 attendu("VENDEUR : PRETE -> RETIREE", appel("PATCH", f"/commandes/{comptoir['id']}/statut", {"statut": "RETIREE"}, jeton=V), 200)
+vente = {"mode": "RETRAIT", "moyenPaiement": "ESPECES", "remiseImmediate": True, "lignes": [{"produitId": 1020, "quantite": 2}, {"produitId": 101, "quantite": 1}]}
+cc = attendu("VENDEUR : vente comptoir avec remise immediate (especes)", appel("POST", "/commandes", vente, jeton=V), 201)
+r = cc["commande"]
+verifier("remise immediate : RETIREE, historique CREEE -> PAYEE -> RETIREE, total 8 500", r["statut"] == "RETIREE" and r["statutPaiement"] == "PAYE" and [e["statut"] for e in r["etapes"]] == ["CREEE", "PAYEE", "RETIREE"] and r["total"] == 2 * 3000 + 2500 and cc["jetonSuivi"] is None, cc)
+d = attendu("detail : le vendeur trace sur la remise", appel("GET", f"/commandes/{r['id']}", jeton=M), 200)
+verifier("acteur de la remise = vendeur, aucune action restante", d["historique"][-1]["acteur"] == "vendeur" and d["historique"][-1]["role"] == "VENDEUR" and d["creePar"] == "vendeur", d["historique"])
+lst = attendu("la vente remise n'est pas dans la file de preparation", appel("GET", "/commandes?statut=PAYEE&taille=100", jeton=P), 200)
+verifier("absente des commandes PAYEE", all(x["id"] != r["id"] for x in lst["contenu"]), lst)
+attendu("remise immediate en livraison refusee", appel("POST", "/commandes", {**vente, "mode": "LIVRAISON", "adresseLivraison": "Pikine"}, jeton=V), 400, "REMISE_IMMEDIATE_INTERDITE")
+attendu("remise immediate en ligne refusee", appel("POST", "/commandes", {**panier, "mode": "RETRAIT", "adresseLivraison": None, "remiseImmediate": True}), 400, "REMISE_IMMEDIATE_INTERDITE")
+cc = attendu("MANAGER : remise immediate payee par Wave (paiement simule confirme)", appel("POST", "/commandes", {**vente, "moyenPaiement": "WAVE"}, jeton=M), 201)
+verifier("... RETIREE aussi", cc["commande"]["statut"] == "RETIREE", cc)
 c3 = appel("POST", "/commandes", {**panier, "mode": "RETRAIT", "adresseLivraison": None})[1]["commande"]
 attendu("PREPARATION ne peut pas annuler", appel("PATCH", f"/commandes/{c3['id']}/statut", {"statut": "ANNULEE"}, jeton=P), 403, "TRANSITION_INTERDITE")
 r = attendu("MANAGER annule une commande payee", appel("PATCH", f"/commandes/{c3['id']}/statut", {"statut": "ANNULEE"}, jeton=M), 200)
