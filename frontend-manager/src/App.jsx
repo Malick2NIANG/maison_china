@@ -4,6 +4,7 @@ import Connexion from './auth/Connexion.jsx'
 import { accueilDuRole, PAGES } from './auth/roles.js'
 import Coquille from './components/Coquille.jsx'
 import RouteProtegee from './components/RouteProtegee.jsx'
+import CaissePage from './features/caisse/CaissePage.jsx'
 import CategoriesPage from './features/catalogue/CategoriesPage.jsx'
 import DomainesPage from './features/catalogue/DomainesPage.jsx'
 import LivraisonsPage from './features/commandes/LivraisonsPage.jsx'
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/catalogue" element={<DomainesPage />} />
         <Route path="/catalogue/domaines/:domaineId" element={<CategoriesPage />} />
         <Route path="/catalogue/categories/:categorieId" element={<ProduitsPage />} />
+        <Route path="/caisse" element={<CaissePage />} />
         <Route path="/preparation" element={<PreparationPage />} />
         <Route path="/livraisons" element={<LivraisonsPage />} />
         {PAGES.filter((p) => p.aVenir).map((p) => <Route key={p.chemin} path={p.chemin} element={<AVenir />} />)}

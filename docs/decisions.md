@@ -84,6 +84,17 @@ Voir [modele-donnees.md](modele-donnees.md). Visibilité calculée à la lecture
 - Les tests e2e du Client créent un domaine de test temporaire (« Maison test e2e ») pour couvrir le panier multi-domaines, puis l'archivent.
 - Le chargement du catalogue en production n'est pas encore décidé : saisie par la Gérante dans le Manager, ou script d'import.
 
+## 24/12/2026 — Vente au comptoir (Vendeur) : remise immédiate, option A (validé)
+- `POST /commandes` accepte `remiseImmediate: true`, uniquement pour le canal COMPTOIR (jeton du personnel) et le mode RETRAIT. Si le paiement est confirmé dans la même requête, la commande est créée directement en `RETIREE`. L'historique reste complet (CREEE → PAYEE → RETIREE) et la remise est attribuée au vendeur connecté. Elle ne passe pas par la file de préparation. Contrat 0.3.0, sans migration.
+- Paiement non confirmé dans la requête (cas d'un futur vrai prestataire asynchrone) : `409 PAIEMENT_NON_CONFIRME`, toute la transaction est annulée et rien n'est enregistré. À revoir le jour où un prestataire réel est branché : un paiement initié puis refusé ici devra être annulé chez lui, ou la remise immédiate limitée aux espèces.
+- Écran Caisse (Vendeur, mobile d'abord) :
+  - catalogue en lecture seule (recherche, filtre par domaine, ruptures visibles mais non ajoutables) ;
+  - panier (quantités 1 à 50) ;
+  - espèces par défaut, Wave, Orange Money, Mixx by Yas et carte possibles ;
+  - reçu à l'écran construit depuis la réponse du serveur.
+- Hors périmètre de cette étape : calcul de la monnaie à rendre, impression du reçu, nom ou téléphone du client au comptoir, et panier conservé après un rechargement de la page.
+- `scripts/verifier-api.py` adapté au catalogue de lancement (ses anciens ids de démonstration étaient archivés depuis la PR #5).
+
 ## Reporté (prochaines étapes)
 - Vrai prestataire de paiement + webhook signé (la commande restera alors `CREEE` jusqu'à notification) ; expiration des commandes non payées.
 - Temps réel (SSE) pour le suivi et les écrans Préparation/Livreur.
