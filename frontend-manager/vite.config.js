@@ -13,8 +13,10 @@ const relaisApi = {
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5184, strictPort: true, proxy: relaisApi },
-  preview: { port: 5184, strictPort: true, proxy: relaisApi },
+  // allowedHosts : Vite 6 refuse les en-tetes Host inconnus ; on accepte les
+  // devtunnels Microsoft (Livreur sur le terrain, depuis un telephone).
+  server: { port: 5184, strictPort: true, proxy: relaisApi, allowedHosts: ['.devtunnels.ms'] },
+  preview: { port: 5184, strictPort: true, proxy: relaisApi, allowedHosts: ['.devtunnels.ms'] },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.js'],

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Maison China API
-  version: "0.2.0"
+  version: "0.3.0"
   description: |
     API de Maison China, marketplace multi-domaines (cosmétique, habillement,
     électronique, maison, accessoires... et tout domaine que la Gérante créera).
@@ -623,6 +623,16 @@ paths:
         client facultatif, `ESPECES` accepté (encaissé immédiatement).
         PREPARATION et LIVREUR : 403.
 
+        **Remise immédiate** (`remiseImmediate: true`, depuis 0.3.0) : vente au
+        comptoir où le client repart tout de suite avec ses articles. Réservée
+        au canal `COMPTOIR` et au mode `RETRAIT` (sinon `400
+        REMISE_IMMEDIATE_INTERDITE`). Si le paiement est confirmé dans la même
+        requête (espèces, ou prestataire à confirmation immédiate), la commande
+        est créée directement en `RETIREE` : historique `CREEE -> PAYEE ->
+        RETIREE`, la remise étant attribuée au membre du personnel connecté.
+        Elle ne passe donc pas par la préparation. Sinon : `409
+        PAIEMENT_NON_CONFIRME` et rien n'est enregistré.
+
         Le serveur relit prix, nom, catégorie et domaine de chaque produit
         (jamais envoyés par le client), fusionne les lignes d'un même produit,
         refuse tout produit invisible ou en rupture (`409 PRODUIT_INDISPONIBLE`),
@@ -646,13 +656,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CommandeCreee' }
         '400':
-          description: "`VALIDATION_ERROR`, `TELEPHONE_INVALIDE`, `MOYEN_PAIEMENT_INDISPONIBLE`, `INVALID_BODY`"
+          description: "`VALIDATION_ERROR`, `TELEPHONE_INVALIDE`, `MOYEN_PAIEMENT_INDISPONIBLE`, `REMISE_IMMEDIATE_INTERDITE` (field: remiseImmediate), `INVALID_BODY`"
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
         '403': { $ref: '#/components/responses/Interdit' }
         '409':
-          description: "`PRODUIT_INDISPONIBLE` (field: lignes)"
+          description: "`PRODUIT_INDISPONIBLE` (field: lignes), `PAIEMENT_NON_CONFIRME` (field: remiseImmediate)"
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiError' }
@@ -1030,12 +1040,16 @@ components:
             properties:
               produitId: { type: integer, format: int64 }
               quantite: { type: integer, minimum: 1, maximum: 50 }
+        remiseImmediate:
+          type: boolean
+          default: false
+          description: "Vente au comptoir remise sur place (COMPTOIR + RETRAIT) : RETIREE si payée dans la même requête, sinon 409 PAIEMENT_NON_CONFIRME"
       example:
         mode: LIVRAISON
         moyenPaiement: WAVE
         client: { nom: Awa Diop, telephone: "77 123 45 67" }
         adresseLivraison: Pikine, Cité Lobatt Fall, près de la mosquée
-        lignes: [ { produitId: 1, quantite: 2 }, { produitId: 9, quantite: 1 }, { produitId: 6, quantite: 1 } ]
+        lignes: [ { produitId: 101, quantite: 2 }, { produitId: 1002, quantite: 1 }, { produitId: 1011, quantite: 1 } ]
     Ligne:
       type: object
       properties:

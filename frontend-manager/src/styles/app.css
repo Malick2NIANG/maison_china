@@ -186,3 +186,50 @@ input[type="checkbox"] { width: auto; accent-color: var(--rose-fonce); }
 .carte-commande-articles .quantite { font-weight: 800; font-size: 1.05rem; min-width: 2.2rem; }
 .carte-commande-actions { display: flex; gap: .5rem; margin-top: .2rem; }
 .carte-commande-actions .bouton { flex: 1; min-height: 46px; font-size: 1rem; }
+
+/* Caisse du Vendeur (vente au comptoir). Mobile d'abord : le panier s'ouvre en
+   panneau plein ecran depuis la barre du bas ; a partir de 900 px, catalogue et
+   panier cote a cote. */
+.caisse { display: grid; gap: 1rem; padding-bottom: 4.5rem; }
+.caisse-filtres { display: grid; grid-template-columns: 1fr; gap: .5rem; margin-bottom: .8rem; }
+.caisse-produits { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.caisse-produit { display: grid; grid-template-columns: 56px 1fr auto; gap: .7rem; align-items: center; border: 1px solid var(--bord); border-radius: var(--rayon); padding: .5rem .6rem; }
+.caisse-produit img, .caisse-sans-photo { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--fond-2); display: block; }
+.caisse-produit-texte { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.caisse-produit-nom { font-weight: 600; overflow-wrap: anywhere; }
+.caisse-produit.rupture { background: var(--fond-2); }
+.caisse-produit.rupture img { opacity: .5; }
+.badge-rupture { font-size: .8rem; font-weight: 700; color: var(--orange); background: var(--orange-pale); border-radius: 99px; padding: .2rem .6rem; }
+.caisse-panier { display: none; flex-direction: column; gap: .8rem; }
+.caisse.panier-ouvert .caisse-panier { display: flex; position: fixed; inset: 0; z-index: 30; background: #fff; padding: 1rem; overflow-y: auto; }
+.caisse-panier-entete { display: flex; justify-content: space-between; align-items: center; }
+.caisse-lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.caisse-lignes li { display: grid; grid-template-columns: 1fr auto; gap: .3rem .6rem; align-items: center; border-bottom: 1px solid var(--bord); padding-bottom: .6rem; }
+.caisse-ligne-nom { font-weight: 600; grid-column: 1 / -1; }
+.caisse-quantite { display: flex; align-items: center; gap: .5rem; }
+.caisse-quantite .bouton { min-width: 40px; min-height: 40px; font-size: 1.1rem; }
+.caisse-quantite span { min-width: 1.5rem; text-align: center; font-weight: 700; }
+.caisse-ligne-montant { font-weight: 700; justify-self: end; }
+.caisse-lignes .bouton.lien { justify-self: start; }
+.caisse-moyens { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.caisse-moyens legend { font-weight: 600; margin-bottom: .4rem; }
+.caisse-moyens label { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--bord); border-radius: 99px; padding: .45rem .8rem; cursor: pointer; min-height: 40px; }
+.caisse-moyens label.choisi { border-color: var(--rose-fonce); background: var(--rose-pale); font-weight: 600; }
+.caisse-moyens input { width: auto; accent-color: var(--rose-fonce); margin: 0; }
+.caisse-barre { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: .8rem; padding: .7rem 1rem; background: #fff; border-top: 1px solid var(--bord); box-shadow: 0 -4px 12px rgba(0,0,0,.06); }
+.recu { max-width: 480px; border: 1px solid var(--bord); border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; gap: .6rem; }
+.recu h2 { font-size: 1.3rem; }
+.recu p { margin: 0; }
+.recu-statut { background: var(--vert-pale); color: var(--vert); font-weight: 700; border-radius: 8px; padding: .6rem .8rem; }
+.recu-lignes { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.recu-lignes li, .recu-total { display: flex; justify-content: space-between; gap: 1rem; }
+.recu-total { border-top: 1px solid var(--bord); padding-top: .6rem; font-size: 1.1rem; }
+@media (min-width: 600px) {
+  .caisse-filtres { grid-template-columns: 1fr 220px; }
+}
+@media (min-width: 900px) {
+  .caisse { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; padding-bottom: 0; }
+  .caisse-panier { display: flex; position: sticky; top: 1rem; border: 1px solid var(--bord); border-radius: 12px; padding: 1rem; }
+  .caisse.panier-ouvert .caisse-panier { position: sticky; inset: auto; z-index: auto; }
+  .caisse-fermer, .caisse-barre { display: none !important; }
+}
